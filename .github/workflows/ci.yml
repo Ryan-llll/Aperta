@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check schema sync
+        run: node scripts/sync-schemas.mjs --check
+
+      - name: Backend install, typecheck, test, build
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Frontend install, typecheck, build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build

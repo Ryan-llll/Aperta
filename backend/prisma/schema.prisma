@@ -1,0 +1,129 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String?     @unique
+  passwordHash String?
+  isGuest      Boolean     @default(true)
+  supportPrefs String[]
+  bridgeLangs  String[]
+  consentAt    DateTime?
+  createdAt    DateTime    @default(now())
+  lastSeenAt   DateTime    @default(now())
+  sessions     Session[]
+  lectures     Lecture[]
+  cards        Card[]
+  reviews      ReviewLog[]
+  banditArms   BanditArm[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Lecture {
+  id            String   @id @default(cuid())
+  userId        String
+  fileHash      String
+  filename      String
+  title         String?
+  status        String
+  error         String?
+  promptVersion String
+  langKey       String
+  digestJson    Json?
+  groundingPct  Float?
+  tokensIn      Int?
+  tokensOut     Int?
+  ms            Int?
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks        Chunk[]
+  cards         Card[]
+
+  @@index([userId, createdAt])
+  @@index([fileHash, promptVersion, langKey])
+}
+
+model Chunk {
+  id        String  @id @default(cuid())
+  lectureId String
+  idx       Int
+  label     String
+  text      String
+  lecture   Lecture @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@unique([lectureId, idx])
+}
+
+model Card {
+  id           String      @id @default(cuid())
+  lectureId    String
+  userId       String
+  heading      String
+  bullets      Json
+  question     String
+  answer       String
+  sourceIdx    Int[]
+  dueAt        DateTime    @default(now())
+  intervalDays Float       @default(0)
+  ease         Float       @default(2.5)
+  reps         Int         @default(0)
+  lapses       Int         @default(0)
+  lecture      Lecture     @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviews      ReviewLog[]
+
+  @@index([userId, dueAt])
+  @@index([lectureId, userId])
+}
+
+model ReviewLog {
+  id     String   @id @default(cuid())
+  userId String
+  cardId String
+  rating Int
+  armKey String
+  ms     Int
+  at     DateTime @default(now())
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card   Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at])
+}
+
+model BanditArm {
+  userId String
+  armKey String
+  alpha  Float  @default(2)
+  beta   Float  @default(2)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, armKey])
+}
+
+model RequestLog {
+  id       String   @id @default(cuid())
+  route    String
+  status   Int
+  ms       Int
+  cacheHit Boolean  @default(false)
+  userId   String?
+  at       DateTime @default(now())
+
+  @@index([at])
+}
