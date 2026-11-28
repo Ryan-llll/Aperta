@@ -1,0 +1,212 @@
+// Aperta data model.
+//
+// Ownership: every row that holds a student's data can be traced to exactly one User.
+//   User ─┬─ Session            (login sessions, token stored only as a SHA-256 hash)
+//         ├─ Lecture ─┬─ Chunk  (text of each slide/page; the original file is never stored)
+//         │           ├─ Concept ── Link (prerequisite graph: "from" needs "to")
+//         │           └─ Card   (flashcards; also carry userId for fast scoped queries)
+//         ├─ ReviewLog          (every answer, for scheduling and the bandit)
+//         ├─ Mastery            (BKT probability per concept)
+//         ├─ BanditArm          (Beta posterior per card format)
+//         └─ Portrait           (cached three-sentence learning portrait)
+// Deleting a User cascades to everything above, which is how "Delete everything" works.
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String?     @unique
+  // Shown in the sidebar. Optional; guests show as "Guest".
+  name         String?
+  passwordHash String?
+  isGuest      Boolean     @default(true)
+  // What the student said helps them ("language", "focus", "reading", "vision"). Never a diagnosis.
+  supportPrefs String[]
+  onboarded    Boolean     @default(false)
+  // How often the student opened Read & Listen and pressed a listen button (for the learning profile).
+  readCount    Int         @default(0)
+  listenCount  Int         @default(0)
+  createdAt    DateTime    @default(now())
+  sessions     Session[]
+  lectures     Lecture[]
+  cards        Card[]
+  reviews      ReviewLog[]
+  banditArms   BanditArm[]
+  mastery      Mastery[]
+  portrait     Portrait?
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  // SHA-256 of the random cookie token. A database leak does not reveal usable tokens.
+  tokenHash  String   @unique
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Lecture {
+  id            String    @id @default(cuid())
+  userId        String
+  // SHA-256 of the uploaded file: lets us reuse an earlier result without keeping the file.
+  fileHash      String
+  filename      String
+  title         String?
+  status        String // PROCESSING | READY | FAILED
+  stage         String // READING | UNDERSTANDING | CHECKING | READY
+  error         String?
+  promptVersion String
+  isDemo        Boolean   @default(false)
+  digestJson    Json?
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks        Chunk[]
+  cards         Card[]
+  concepts      Concept[]
+  links         Link[]
+
+  @@index([userId, createdAt])
+  @@index([fileHash, promptVersion, status])
+}
+
+model Chunk {
+  id        String  @id @default(cuid())
+  lectureId String
+  idx       Int
+  label     String
+  text      String
+  lecture   Lecture @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@unique([lectureId, idx])
+}
+
+model Concept {
+  id         String    @id @default(cuid())
+  lectureId  String
+  name       String
+  definition String
+  sourceIdx  Int
+  // The exact words in the slide that prove this concept is really there.
+  phrase     String
+  importance Float // PageRank, scaled so the top concept is 1
+  order      Int // position in the topological (teaching) order
+  layer      Int // depth in the prerequisite graph, used to draw the map
+  lecture    Lecture   @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  needs      Link[]    @relation("needs")
+  neededBy   Link[]    @relation("neededBy")
+  cards      Card[]
+  mastery    Mastery[]
+
+  @@unique([lectureId, name])
+}
+
+// "from" needs "to": the student should understand "to" first.
+model Link {
+  id        String  @id @default(cuid())
+  lectureId String
+  fromId    String
+  toId      String
+  lecture   Lecture @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  from      Concept @relation("needs", fields: [fromId], references: [id], onDelete: Cascade)
+  to        Concept @relation("neededBy", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+  @@index([lectureId])
+  @@index([toId])
+}
+
+model Mastery {
+  userId    String
+  conceptId String
+  p         Float // P(mastered), from Bayesian Knowledge Tracing
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  concept   Concept  @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+
+  @@id([userId, conceptId])
+  @@index([conceptId])
+}
+
+model Card {
+  id           String      @id @default(cuid())
+  lectureId    String
+  userId       String
+  conceptId    String?
+  heading      String
+  bullets      Json
+  question     String
+  answer       String
+  sourceIdx    Int
+  phrase       String
+  // Set when a missed card's weak prerequisite should be reviewed next (holds the missed concept's name).
+  reviewFirst  String?
+  // SM-2 scheduling state.
+  dueAt        DateTime    @default(now())
+  intervalDays Float       @default(0)
+  ease         Float       @default(2.5)
+  reps         Int         @default(0)
+  lapses       Int         @default(0)
+  lecture      Lecture     @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  concept      Concept?    @relation(fields: [conceptId], references: [id], onDelete: SetNull)
+  reviews      ReviewLog[]
+
+  @@index([userId, dueAt])
+  @@index([userId, lectureId, dueAt])
+  @@index([conceptId])
+}
+
+model ReviewLog {
+  id           String   @id @default(cuid())
+  userId       String
+  cardId       String
+  rating       Int
+  armKey       String
+  ms           Int
+  // Why the scheduler showed this card ("new", "due", "hard", "root") and, for "root", the missed concept.
+  reasonKind   String?
+  reasonDetail String?
+  // Speed relative to the student's own typical time: "fast" | "normal" | "slow".
+  speed        String?
+  // The new SM-2 interval and the concept's mastery before/after this answer.
+  intervalDays Float?
+  masteryFrom  Float?
+  masteryTo    Float?
+  at           DateTime @default(now())
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card   Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at])
+  @@index([cardId])
+}
+
+model BanditArm {
+  userId String
+  armKey String
+  alpha  Float  @default(2)
+  beta   Float  @default(2)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, armKey])
+}
+
+// The three-sentence learning portrait, cached until the student answers more cards.
+model Portrait {
+  userId    String   @id
+  answers   Int
+  sentences Json
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

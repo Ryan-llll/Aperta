@@ -1,0 +1,65 @@
+{
+  "filename": "eco110-inflation.pptx",
+  "chunks": [
+    {"idx": 0, "label": "Diapositive 1", "text": "L'inflation. L'inflation est la hausse générale et durable des prix. Quand il y a de l'inflation, la même somme d'argent achète moins de choses : le pouvoir d'achat baisse."},
+    {"idx": 1, "label": "Diapositive 2", "text": "Mesurer l'inflation. On mesure l'inflation avec l'indice des prix à la consommation (IPC). L'IPC suit le prix d'un panier de biens et de services achetés par les ménages."},
+    {"idx": 2, "label": "Diapositive 3", "text": "Les causes. L'inflation par la demande arrive quand la demande dépasse ce que l'économie peut produire. L'inflation par les coûts arrive quand les coûts de production augmentent, par exemple le prix du pétrole."},
+    {"idx": 3, "label": "Diapositive 4", "text": "La banque centrale. La banque centrale fixe le taux directeur. Pour freiner l'inflation, elle augmente le taux directeur : le crédit coûte plus cher, on emprunte moins et la demande ralentit."},
+    {"idx": 4, "label": "Diapositive 5", "text": "Taux nominal et taux réel. Le taux d'intérêt réel est le taux nominal moins l'inflation. Si l'inflation est plus forte que le taux nominal, l'épargne perd de la valeur."}
+  ],
+  "digest": {
+    "title": "Introduction à l'inflation",
+    "docLanguage": "fr",
+    "overview": "Inflation means prices go up across the economy, so the same money buys less. It is measured with a price index. It can come from too much demand or from higher costs. The central bank fights it by raising its key interest rate.",
+    "overviewFr": "L'inflation, c'est quand les prix montent dans toute l'économie : la même somme d'argent achète moins. On la mesure avec un indice des prix. Elle peut venir d'une demande trop forte ou de coûts plus élevés. La banque centrale la combat en augmentant son taux directeur.",
+    "overviewAry": "L-inflation hiya melli l-as3ar kayteel3o f ga3 l-iqtisad: nafs l-flouss katchri chwiya 9ell. Kan9isoha b mou2achir l-as3ar. T9der tji mn talab bzaf wla mn takalif ktar. L-bank l-markazi kathareb-ha melli katzid f le taux directeur.",
+    "keyTakeaways": ["L'inflation fait baisser le pouvoir d'achat.", "On la mesure avec l'IPC.", "Deux causes : la demande et les coûts.", "La banque centrale augmente le taux directeur pour la freiner.", "Taux réel = taux nominal − inflation."],
+    "terms": [
+      {"term": "Inflation", "simple": "Prices going up across the economy, for a long time.", "fr": {"term": "Inflation", "text": "La hausse générale et durable des prix."}, "ary": {"term": "Ghla (inflation)", "text": "Melli l-as3ar kayteel3o f ga3 l-iqtisad w kaybqaw tal3in."}, "sourceIdx": 0},
+      {"term": "Pouvoir d'achat", "simple": "How much you can buy with your money.", "example": "With inflation, 100 dirhams buy less than last year.", "fr": {"term": "Pouvoir d'achat", "text": "Ce qu'on peut acheter avec son argent."}, "ary": {"term": "Qodra 3la ch-chra", "text": "Chhal t9der techri b l-flouss dyalek."}, "sourceIdx": 0},
+      {"term": "Indice des prix à la consommation", "simple": "A number that follows the price of a basket of things families buy.", "fr": {"term": "IPC", "text": "Un indice qui suit le prix d'un panier de biens et de services."}, "ary": {"term": "Mou2achir l-as3ar", "text": "Ra9m kaytba3 taman wahed l-9effa dyal l-hwayej li kayechriw l-usar."}, "sourceIdx": 1},
+      {"term": "Banque centrale", "simple": "The bank that sets the main interest rate for the country.", "fr": {"term": "Banque centrale", "text": "La banque qui fixe le taux directeur du pays."}, "ary": {"term": "L-bank l-markazi", "text": "L-bank li kayhedded le taux directeur dyal l-blad (f l-Maghrib: Bank Al-Maghrib)."}, "sourceIdx": 3},
+      {"term": "Taux directeur", "simple": "The central bank's main interest rate. Higher means borrowing costs more.", "fr": {"term": "Taux directeur", "text": "Le taux principal de la banque centrale. Plus il est haut, plus le crédit coûte cher."}, "ary": {"term": "Taux directeur", "text": "Le taux l-asasi dyal l-bank l-markazi. Melli kayteel3, l-kridi kayweli ghali."}, "sourceIdx": 3},
+      {"term": "Taux d'intérêt réel", "simple": "The interest rate after taking away inflation.", "example": "5% interest with 3% inflation is a 2% real rate.", "fr": {"term": "Taux d'intérêt réel", "text": "Le taux nominal moins l'inflation."}, "ary": {"term": "Taux réel", "text": "Le taux nominal na9es l-inflation."}, "sourceIdx": 4}
+    ],
+    "concepts": [
+      {"name": "Inflation", "definition": "Prices rise across the economy and stay high.", "sourceIdx": 0},
+      {"name": "Pouvoir d'achat", "definition": "What your money can buy. Inflation makes it fall.", "sourceIdx": 0},
+      {"name": "Indice des prix à la consommation", "definition": "Follows the price of a basket of goods and services bought by households.", "sourceIdx": 1},
+      {"name": "Inflation par la demande", "definition": "Demand is higher than what the economy can produce.", "sourceIdx": 2},
+      {"name": "Inflation par les coûts", "definition": "Production costs rise, for example oil prices.", "sourceIdx": 2},
+      {"name": "Banque centrale", "definition": "Sets the key interest rate.", "sourceIdx": 3},
+      {"name": "Taux directeur", "definition": "The central bank's key rate. Raising it slows demand and inflation.", "sourceIdx": 3},
+      {"name": "Taux d'intérêt réel", "definition": "Nominal rate minus inflation.", "sourceIdx": 4}
+    ],
+    "links": [
+      {"from": "Pouvoir d'achat", "to": "Inflation"},
+      {"from": "Indice des prix à la consommation", "to": "Inflation"},
+      {"from": "Inflation par la demande", "to": "Inflation"},
+      {"from": "Inflation par les coûts", "to": "Inflation"},
+      {"from": "Taux directeur", "to": "Banque centrale"},
+      {"from": "Taux directeur", "to": "Inflation par la demande"},
+      {"from": "Taux d'intérêt réel", "to": "Taux directeur"},
+      {"from": "Taux d'intérêt réel", "to": "Inflation"}
+    ],
+    "cards": [
+      {"concept": "Inflation", "heading": "Définition", "bullets": ["Hausse des prix", "Générale et durable"], "question": "Qu'est-ce que l'inflation ?", "answer": "La hausse générale et durable des prix.", "sourceIdx": 0},
+      {"concept": "Pouvoir d'achat", "heading": "Le pouvoir d'achat", "bullets": ["Ce qu'on peut acheter", "Il baisse avec l'inflation"], "question": "Que devient le pouvoir d'achat avec l'inflation ?", "answer": "Il baisse : la même somme d'argent achète moins de choses.", "sourceIdx": 0},
+      {"concept": "Indice des prix à la consommation", "heading": "L'IPC", "bullets": ["Un panier de biens", "Acheté par les ménages"], "question": "Que suit l'IPC ?", "answer": "Le prix d'un panier de biens et de services achetés par les ménages.", "sourceIdx": 1},
+      {"concept": "Inflation par la demande", "heading": "Inflation par la demande", "bullets": ["Trop de demande", "L'offre ne suit pas"], "question": "Quand arrive l'inflation par la demande ?", "answer": "Quand la demande dépasse ce que l'économie peut produire.", "sourceIdx": 2},
+      {"concept": "Inflation par les coûts", "heading": "Inflation par les coûts", "bullets": ["Les coûts augmentent", "Exemple : le pétrole"], "question": "Donnez un exemple d'inflation par les coûts.", "answer": "Une hausse des coûts de production, par exemple le prix du pétrole.", "sourceIdx": 2},
+      {"concept": "Banque centrale", "heading": "Qui fixe le taux", "bullets": ["Une seule institution", "Au Maroc : Bank Al-Maghrib"], "question": "Qui fixe le taux directeur ?", "answer": "La banque centrale fixe le taux directeur.", "sourceIdx": 3},
+      {"concept": "Taux directeur", "heading": "Freiner l'inflation", "bullets": ["Un outil principal"], "question": "Que fait la banque centrale pour freiner l'inflation ?", "answer": "Elle augmente le taux directeur.", "sourceIdx": 3},
+      {"concept": "Taux directeur", "heading": "Effet sur la demande", "bullets": ["Le crédit coûte plus cher", "On emprunte moins"], "question": "Pourquoi une hausse du taux directeur ralentit la demande ?", "answer": "Le crédit coûte plus cher, on emprunte moins et la demande ralentit.", "sourceIdx": 3},
+      {"concept": "Taux d'intérêt réel", "heading": "Calcul du taux réel", "bullets": ["Nominal moins inflation"], "question": "Comment calcule-t-on le taux d'intérêt réel ?", "answer": "C'est le taux nominal moins l'inflation.", "sourceIdx": 4},
+      {"concept": "Taux d'intérêt réel", "heading": "L'épargne", "bullets": ["Taux réel négatif"], "question": "Quand l'épargne perd-elle de la valeur ?", "answer": "Si l'inflation est plus forte que le taux nominal.", "sourceIdx": 4}
+    ]
+  },
+  "history": {
+    "Définition": {"ratings": [3, 4], "daysAgo": 1},
+    "Le pouvoir d'achat": {"ratings": [3], "daysAgo": 1},
+    "L'IPC": {"ratings": [1], "daysAgo": 1},
+    "Qui fixe le taux": {"ratings": [4], "daysAgo": 2},
+    "Freiner l'inflation": {"ratings": [2], "daysAgo": 1}
+  }
+}

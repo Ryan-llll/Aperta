@@ -1,0 +1,393 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="cream"] {
+  --bg-canvas: #fbf9f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1ece2;
+  --text-primary: #1a1816;
+  --text-secondary: #524b44;
+  --border-subtle: #e2dacd;
+  --accent: #9a5b13;
+  --accent-hover: #7c470c;
+  --accent-soft: #f6e7d4;
+  --accent-fg: #ffffff;
+  --focus-ring: #9a5b13;
+  --danger: #b42318;
+  --success: #166534;
+  --mastery-new: #e9e3d8;
+  --mastery-low: #c2412d;
+  --mastery-mid: #c58516;
+  --mastery-high: #2b8a4e;
+  --shadow: 0 1px 2px rgb(26 24 22 / 0.04), 0 4px 16px rgb(26 24 22 / 0.05);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #141210;
+  --bg-surface: #1f1c19;
+  --bg-subtle: #2a2622;
+  --text-primary: #f4f1ea;
+  --text-secondary: #bdb5aa;
+  --border-subtle: #38322c;
+  --accent: #e6c594;
+  --accent-hover: #f1d8b2;
+  --accent-soft: #332a1f;
+  --accent-fg: #141210;
+  --focus-ring: #e6c594;
+  --danger: #f97066;
+  --success: #4ade80;
+  --mastery-new: #2e2a26;
+  --mastery-low: #e45a87;
+  --mastery-mid: #bf942c;
+  --mastery-high: #2a9d70;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+[data-theme="contrast"] {
+  --bg-canvas: #000000;
+  --bg-surface: #0a0a0a;
+  --bg-subtle: #171717;
+  --text-primary: #ffffff;
+  --text-secondary: #e5e5e5;
+  --border-subtle: #ffffff;
+  --accent: #ffe600;
+  --accent-hover: #fff04d;
+  --accent-soft: #262200;
+  --accent-fg: #000000;
+  --focus-ring: #ffe600;
+  --danger: #ff6b6b;
+  --success: #00ff88;
+  --mastery-new: #000000;
+  --mastery-low: #ff6b6b;
+  --mastery-mid: #ffd23f;
+  --mastery-high: #00ff88;
+  --shadow: none;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  .font-editorial {
+    font-family: "Fraunces Variable", Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+  }
+
+  .font-lexend {
+    font-family: "Lexend Variable", system-ui, sans-serif;
+  }
+
+  .font-atkinson {
+    font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  }
+
+  .font-serif-read {
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--text-primary);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* A few shared building blocks, so every screen looks the same. */
+@layer components {
+  .panel {
+    border-radius: 1rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .panel-raised {
+    border-radius: 1rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
+
+  .icon-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    border-radius: 0.75rem;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 0.75rem;
+    color: var(--text-secondary);
+  }
+
+  .icon-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+
+  .segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 0.25rem;
+    border-radius: 0.75rem;
+    background: var(--bg-subtle);
+    padding: 0.25rem;
+  }
+
+  .segmented > button {
+    min-height: 34px;
+    border-radius: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .segmented > button[aria-pressed="true"],
+  .segmented > button[aria-selected="true"] {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  }
+
+  kbd {
+    border: 1px solid var(--border-subtle);
+    border-bottom-width: 2px;
+    border-radius: 0.375rem;
+    padding: 0 0.375rem;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
+
+  .muted {
+    color: var(--text-secondary);
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .btn-secondary:hover {
+    background: var(--bg-subtle);
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-link {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .btn-link:hover {
+    text-decoration: underline;
+  }
+
+  .input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+  }
+
+  .label-caps {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  }
+}
+
+/* Gentle entrances. Turned off by the reduced-motion rule below. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.28s ease-out both;
+}
+
+/* Loading placeholders. */
+@keyframes shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: 200px 0;
+  }
+}
+
+.skeleton {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, var(--bg-subtle) 0px, var(--border-subtle) 80px, var(--bg-subtle) 160px);
+  background-size: 400px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* The ring around a concept that should be reviewed next. */
+@keyframes pulse-ring {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.pulse-ring {
+  animation: pulse-ring 1.6s ease-in-out infinite;
+}
+
+/* A weak prerequisite was just queued: the banner slides in and the ring grows and fades. */
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.review-first-banner {
+  animation: banner-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The revealed flashcard answer: an inverted panel, so it can never be mistaken for the question. */
+.answer-panel {
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+}
+.answer-panel .answer-label {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* Comfort: extra spacing (wider letters, words and lines; always left aligned). */
+.comfort-spacing body,
+.comfort-spacing #root {
+  letter-spacing: 0.05em;
+  word-spacing: 0.16em;
+  line-height: 1.8;
+  text-align: left;
+}
+
+.comfort-spacing p,
+.comfort-spacing li {
+  text-align: left !important;
+  line-height: 1.9;
+}
+
+/* Comfort: bigger buttons and click areas, stronger focus rings. */
+.comfort-big .btn-primary,
+.comfort-big .btn-secondary,
+.comfort-big .icon-btn,
+.comfort-big .segmented > button {
+  min-height: 56px;
+  min-width: 56px;
+  font-size: 1.05rem;
+}
+
+.comfort-big *:focus-visible {
+  outline-width: 4px;
+  outline-offset: 3px;
+}
+
+/* Break screen: a slow breathing circle (stops with reduced motion). */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.85);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.breathe {
+  animation: breathe 8s ease-in-out infinite;
+}
