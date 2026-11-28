@@ -1,0 +1,56 @@
+{
+  "filename": "bio101-cellular-respiration.pptx",
+  "chunks": [
+    {"idx": 0, "label": "Slide 1", "text": "Cellular respiration. Every living cell needs energy to grow, move and repair itself. Cellular respiration is how a cell turns the energy stored in food into a form it can use."},
+    {"idx": 1, "label": "Slide 2", "text": "Glucose and ATP. Glucose is a sugar that stores chemical energy. ATP (adenosine triphosphate) is the energy currency of the cell: it carries small packets of energy to wherever work is done."},
+    {"idx": 2, "label": "Slide 3", "text": "Mitochondria. The mitochondria are organelles found inside the cell. They are often called the powerhouse of the cell because most ATP is made there."},
+    {"idx": 3, "label": "Slide 4", "text": "Glycolysis. Glycolysis is the first stage. It happens in the cytoplasm and splits one glucose molecule into two pyruvate molecules. It uses 2 ATP and makes 4 ATP, a net gain of 2 ATP. It does not need oxygen."},
+    {"idx": 4, "label": "Slide 5", "text": "The Krebs cycle. Pyruvate enters the mitochondria. In the Krebs cycle it is broken down step by step, releasing carbon dioxide and loading electron carriers called NADH and FADH2."},
+    {"idx": 5, "label": "Slide 6", "text": "The electron transport chain. On the inner membrane of the mitochondria, the electron transport chain passes electrons from NADH and FADH2 down a line of proteins. Oxygen accepts the electrons at the end and forms water. This stage makes about 34 ATP."}
+  ],
+  "digest": {
+    "title": "Cellular Respiration",
+    "docLanguage": "en",
+    "overview": "Cells need energy. They get it by breaking down glucose, a sugar from food, in three stages. Each stage makes ATP, the small energy packets the cell spends on its work. Most of the ATP is made inside the mitochondria.",
+    "keyTakeaways": ["ATP is the energy the cell can spend.", "Glycolysis splits glucose in two and does not need oxygen.", "The Krebs cycle and the electron transport chain happen in the mitochondria.", "The electron transport chain makes most of the ATP and needs oxygen."],
+    "terms": [
+      {"term": "Cellular respiration", "simple": "The way a cell turns the energy in food into energy it can use.", "fr": {"term": "Respiration cellulaire", "text": "La façon dont la cellule transforme l'énergie de la nourriture en énergie utilisable."}, "ary": {"term": "Tanaffus dyal l-khaliya", "text": "Kifach l-khaliya katbeddel t-taqa li f l-makla l t-taqa li t9der tkhdem biha."}, "sourceIdx": 0},
+      {"term": "Glucose", "simple": "A sugar from food that stores energy.", "example": "The sugar in a piece of fruit.", "fr": {"term": "Glucose", "text": "Un sucre qui garde de l'énergie chimique."}, "ary": {"term": "Sokkar (glucose)", "text": "Wahed s-sokkar li kayhfed t-taqa l-kimyawiya."}, "sourceIdx": 1},
+      {"term": "ATP (adenosine triphosphate)", "simple": "Small packets of energy the cell spends, like coins.", "example": "Like coins you carry to pay for small things.", "fr": {"term": "ATP", "text": "La monnaie d'énergie de la cellule. Elle transporte de petites quantités d'énergie."}, "ary": {"term": "ATP", "text": "Hiya l-flouss dyal t-taqa f l-khaliya: katdi chwiya dyal t-taqa l blasa fin kayna l-khedma."}, "sourceIdx": 1},
+      {"term": "Mitochondria", "simple": "Small parts inside the cell where most energy is made.", "fr": {"term": "Mitochondries", "text": "De petites parties de la cellule où se fabrique la plupart de l'ATP."}, "ary": {"term": "L-mitochondri", "text": "Ajzae sghar wast l-khaliya, fihom kaytsna3 ktar l-ATP. Kaysmmiwhom l-moteur dyal l-khaliya."}, "sourceIdx": 2},
+      {"term": "Glycolysis", "simple": "The first step: glucose is split into two smaller pieces.", "fr": {"term": "Glycolyse", "text": "La première étape : elle coupe le glucose en deux molécules de pyruvate, sans oxygène."}, "ary": {"term": "Glycolysis (taqsim s-sokkar)", "text": "L-marhala l-lowla: katqsem l-glucose l jouj dyal pyruvate, bla oxygène."}, "sourceIdx": 3},
+      {"term": "Pyruvate", "simple": "One of the two halves left after glucose is split.", "fr": {"term": "Pyruvate", "text": "Une des deux moitiés qui restent quand le glucose est coupé."}, "ary": {"term": "Pyruvate", "text": "Wahed mn jouj d n-ness li kaybqaw melli kayt9sem l-glucose."}, "sourceIdx": 3},
+      {"term": "Electron transport chain", "simple": "The last step. It uses oxygen and makes most of the ATP.", "fr": {"term": "Chaîne de transport d'électrons", "text": "La dernière étape. Elle utilise l'oxygène et fabrique la plupart de l'ATP."}, "ary": {"term": "Silsilat naql l-electronat", "text": "L-marhala l-lekhra: katkhdem b l-oxygène w katsna3 ktar l-ATP."}, "sourceIdx": 5}
+    ],
+    "concepts": [
+      {"name": "Cell", "definition": "The smallest living unit. It needs energy to grow, move and repair itself.", "sourceIdx": 0},
+      {"name": "Glucose", "definition": "A sugar that stores chemical energy.", "sourceIdx": 1},
+      {"name": "ATP", "definition": "The energy currency of the cell: small packets of energy.", "sourceIdx": 1},
+      {"name": "Mitochondria", "definition": "Organelles inside the cell where most ATP is made.", "sourceIdx": 2},
+      {"name": "Glycolysis", "definition": "The first stage: splits glucose into two pyruvate molecules, without oxygen.", "sourceIdx": 3},
+      {"name": "Krebs cycle", "definition": "Breaks pyruvate down inside the mitochondria and loads NADH and FADH2.", "sourceIdx": 4},
+      {"name": "Electron transport chain", "definition": "Uses NADH, FADH2 and oxygen to make most of the ATP.", "sourceIdx": 5}
+    ],
+    "links": [
+      {"from": "Mitochondria", "to": "Cell"},
+      {"from": "Glycolysis", "to": "Glucose"},
+      {"from": "Glycolysis", "to": "ATP"},
+      {"from": "Krebs cycle", "to": "Glycolysis"},
+      {"from": "Krebs cycle", "to": "Mitochondria"},
+      {"from": "Electron transport chain", "to": "Krebs cycle"},
+      {"from": "Electron transport chain", "to": "Mitochondria"}
+    ],
+    "cards": [
+      {"concept": "Cell", "heading": "Why cells need energy", "bullets": ["Cells grow, move and repair", "The energy comes from food"], "question": "What is cellular respiration?", "answer": "How a cell turns the energy stored in food into a form it can use.", "sourceIdx": 0},
+      {"concept": "Glucose", "heading": "Glucose", "bullets": ["A sugar from food", "Stores chemical energy"], "question": "What does glucose store?", "answer": "Glucose is a sugar that stores chemical energy.", "sourceIdx": 1},
+      {"concept": "ATP", "heading": "ATP", "bullets": ["The energy currency of the cell", "Small packets of energy"], "question": "Why is ATP called the energy currency of the cell?", "answer": "It carries small packets of energy to wherever work is done.", "sourceIdx": 1},
+      {"concept": "Mitochondria", "heading": "The powerhouse", "bullets": ["Organelles inside the cell", "Most ATP is made here"], "question": "Why are mitochondria called the powerhouse of the cell?", "answer": "Because most ATP is made there.", "sourceIdx": 2},
+      {"concept": "Glycolysis", "heading": "Splitting glucose", "bullets": ["Happens in the cytoplasm", "One glucose becomes two pyruvate"], "question": "What does glycolysis do to glucose?", "answer": "It splits one glucose molecule into two pyruvate molecules.", "sourceIdx": 3},
+      {"concept": "Glycolysis", "heading": "Glycolysis without oxygen", "bullets": ["No oxygen needed", "Net gain of 2 ATP"], "question": "Does glycolysis need oxygen?", "answer": "No. It does not need oxygen, and it gives a net gain of 2 ATP.", "sourceIdx": 3},
+      {"concept": "Krebs cycle", "heading": "The Krebs cycle", "bullets": ["Happens in the mitochondria", "Releases carbon dioxide"], "question": "What happens to pyruvate in the Krebs cycle?", "answer": "It is broken down step by step, releasing carbon dioxide and loading NADH and FADH2.", "sourceIdx": 4},
+      {"concept": "Electron transport chain", "heading": "The job of oxygen", "bullets": ["Electrons move down a line of proteins", "Oxygen is at the end"], "question": "What does oxygen do at the end of the chain?", "answer": "Oxygen accepts the electrons at the end and forms water.", "sourceIdx": 5},
+      {"concept": "Electron transport chain", "heading": "Where most ATP comes from", "bullets": ["The last stage", "On the inner membrane"], "question": "Which stage makes the most ATP?", "answer": "The electron transport chain, which makes about 34 ATP.", "sourceIdx": 5}
+    ]
+  },
+  "history": {"Why cells need energy": [3, 3], "Glucose": [4, 3], "ATP": [3, 3, 4], "The powerhouse": [3, 1], "Splitting glucose": [1, 3], "The Krebs cycle": [1, 1]}
+}

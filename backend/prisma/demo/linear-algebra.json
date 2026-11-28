@@ -1,0 +1,57 @@
+{
+  "filename": "math204-eigenvalues.pdf",
+  "chunks": [
+    {"idx": 0, "label": "Page 1", "text": "Vectors. A vector is an arrow with a length and a direction. In two dimensions we write a vector as a list of two numbers, for example (3, 1)."},
+    {"idx": 1, "label": "Page 2", "text": "Matrices. A matrix is a grid of numbers arranged in rows and columns. A 2 by 2 matrix has two rows and two columns."},
+    {"idx": 2, "label": "Page 3", "text": "Matrix multiplication. To multiply a matrix by a vector, take each row of the matrix, multiply it with the vector entry by entry, and add the results."},
+    {"idx": 3, "label": "Page 4", "text": "Linear transformations. A linear transformation moves every vector in space while keeping grid lines straight and evenly spaced. Every linear transformation can be written as a matrix, and applying it means matrix multiplication."},
+    {"idx": 4, "label": "Page 5", "text": "The determinant. The determinant of a matrix tells you how much the transformation scales area. If the determinant is zero, space is squashed flat onto a line."},
+    {"idx": 5, "label": "Page 6", "text": "Eigenvectors and eigenvalues. An eigenvector of a matrix A is a non-zero vector v that stays on its own line after the transformation: Av = λv. The number λ is the eigenvalue. It says how much the eigenvector is stretched."},
+    {"idx": 6, "label": "Page 7", "text": "Finding eigenvalues. To find the eigenvalues, solve det(A − λI) = 0. Each solution λ is an eigenvalue, and each one has its own eigenvectors."}
+  ],
+  "digest": {
+    "title": "Linear Algebra: Eigenvalues",
+    "docLanguage": "en",
+    "overview": "A matrix can move every vector in space. Most vectors change direction when this happens. Eigenvectors are the special vectors that stay on their own line. Their eigenvalue says how much they are stretched.",
+    "keyTakeaways": ["A matrix is a grid of numbers that can transform vectors.", "An eigenvector stays on its own line: Av = λv.", "The eigenvalue λ is how much the eigenvector is stretched.", "You find eigenvalues by solving det(A − λI) = 0."],
+    "terms": [
+      {"term": "Vector", "simple": "An arrow with a length and a direction.", "example": "(3, 1) means 3 steps right and 1 step up.", "fr": {"term": "Vecteur", "text": "Une flèche qui a une longueur et une direction."}, "ary": {"term": "Vecteur (sahm)", "text": "Sahm 3ando tol w ittijah."}, "sourceIdx": 0},
+      {"term": "Matrix", "simple": "A grid of numbers in rows and columns.", "fr": {"term": "Matrice", "text": "Un tableau de nombres rangés en lignes et en colonnes."}, "ary": {"term": "Matrice (jadwal d l-ar9am)", "text": "Jadwal dyal l-ar9am mrettbin f stoura w 3wamid."}, "sourceIdx": 1},
+      {"term": "Linear transformation", "simple": "A way of moving all of space that keeps grid lines straight and evenly spaced.", "fr": {"term": "Transformation linéaire", "text": "Une façon de déplacer tout l'espace en gardant les lignes droites et régulières."}, "ary": {"term": "Tahwil khatti", "text": "Kayharrek kol vecteur w kaykhelli l-khtout dyal l-grille mstaqima w b nafs l-masafa."}, "sourceIdx": 3},
+      {"term": "Determinant", "simple": "A number that says how much a transformation grows or shrinks area.", "fr": {"term": "Déterminant", "text": "Un nombre qui dit de combien une transformation agrandit ou réduit les surfaces."}, "ary": {"term": "Déterminant", "text": "Ra9m kaygoul lik chhal t-tahwil kaykebber wla kaysghar l-misaha. Ila kan 0, l-fada kayweli khat."}, "sourceIdx": 4},
+      {"term": "Eigenvector", "simple": "A vector that stays on its own line when the matrix is applied.", "fr": {"term": "Vecteur propre", "text": "Un vecteur qui reste sur sa propre droite quand on applique la matrice."}, "ary": {"term": "Vecteur propre", "text": "Vecteur li melli katdarbo f l-matrice kaybqa f nafs l-khat dyalo."}, "sourceIdx": 5},
+      {"term": "Eigenvalue", "simple": "How much an eigenvector is stretched.", "fr": {"term": "Valeur propre", "text": "De combien le vecteur propre est étiré."}, "ary": {"term": "Valeur propre", "text": "Ra9m λ li kaygoul chhal t-tmedded l-vecteur propre."}, "sourceIdx": 5}
+    ],
+    "concepts": [
+      {"name": "Vector", "definition": "An arrow with a length and a direction, written as a list of numbers.", "sourceIdx": 0},
+      {"name": "Matrix", "definition": "A grid of numbers arranged in rows and columns.", "sourceIdx": 1},
+      {"name": "Matrix multiplication", "definition": "Multiply each row with the vector entry by entry, then add.", "sourceIdx": 2},
+      {"name": "Linear transformation", "definition": "Moves every vector while keeping grid lines straight and evenly spaced.", "sourceIdx": 3},
+      {"name": "Determinant", "definition": "How much a transformation scales area. Zero means space is squashed flat.", "sourceIdx": 4},
+      {"name": "Eigenvector", "definition": "A non-zero vector that stays on its own line: Av = λv.", "sourceIdx": 5},
+      {"name": "Eigenvalue", "definition": "The number λ that says how much the eigenvector is stretched.", "sourceIdx": 6}
+    ],
+    "links": [
+      {"from": "Matrix", "to": "Vector"},
+      {"from": "Matrix multiplication", "to": "Matrix"},
+      {"from": "Linear transformation", "to": "Matrix multiplication"},
+      {"from": "Linear transformation", "to": "Vector"},
+      {"from": "Determinant", "to": "Matrix"},
+      {"from": "Eigenvector", "to": "Linear transformation"},
+      {"from": "Eigenvector", "to": "Matrix"},
+      {"from": "Eigenvalue", "to": "Eigenvector"},
+      {"from": "Eigenvalue", "to": "Determinant"}
+    ],
+    "cards": [
+      {"concept": "Vector", "heading": "What a vector is", "bullets": ["An arrow", "Has a length and a direction"], "question": "What two things describe a vector?", "answer": "A vector is an arrow with a length and a direction.", "sourceIdx": 0},
+      {"concept": "Matrix", "heading": "What a matrix is", "bullets": ["Rows and columns", "A 2 by 2 matrix has 4 numbers"], "question": "What is a matrix?", "answer": "A grid of numbers arranged in rows and columns.", "sourceIdx": 1},
+      {"concept": "Matrix multiplication", "heading": "Matrix times vector", "bullets": ["Row by row", "Multiply, then add"], "question": "How do you multiply a matrix by a vector?", "answer": "Take each row of the matrix, multiply it with the vector entry by entry, and add the results.", "sourceIdx": 2},
+      {"concept": "Linear transformation", "heading": "Grid lines stay straight", "bullets": ["Moves every vector", "Can be written as a matrix"], "question": "What happens to grid lines in a linear transformation?", "answer": "They stay straight and evenly spaced.", "sourceIdx": 3},
+      {"concept": "Determinant", "heading": "A zero determinant", "bullets": ["Measures how area scales", "Zero means flat"], "question": "What does it mean if the determinant is zero?", "answer": "Space is squashed flat onto a line.", "sourceIdx": 4},
+      {"concept": "Eigenvector", "heading": "What makes an eigenvector special", "bullets": ["Av = λv", "It is never the zero vector"], "question": "What is special about an eigenvector?", "answer": "It stays on its own line after the transformation: Av = λv.", "sourceIdx": 5},
+      {"concept": "Eigenvalue", "heading": "Finding eigenvalues", "bullets": ["Use the determinant", "Each solution is an eigenvalue"], "question": "How do you find the eigenvalues of A?", "answer": "Solve det(A − λI) = 0.", "sourceIdx": 6},
+      {"concept": "Eigenvalue", "heading": "What an eigenvalue tells you", "bullets": ["It is a number", "Written λ"], "question": "What does an eigenvalue tell you?", "answer": "How much the eigenvector is stretched.", "sourceIdx": 5}
+    ]
+  },
+  "history": {"What a vector is": [3, 3, 4], "What a matrix is": [3, 1, 1], "Matrix times vector": [1, 3], "Grid lines stay straight": [1, 3], "A zero determinant": [3, 4], "What makes an eigenvector special": [1]}
+}

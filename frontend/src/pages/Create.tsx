@@ -1,167 +1,70 @@
-import { ArrowLeft, Check } from "lucide-react";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { api } from "../api";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api, pollLecture } from "../api";
 import { ProcessingView } from "../components/ProcessingView";
 import { Shell } from "../components/Shell";
 import { UploadZone } from "../components/UploadZone";
-import { useApp } from "../context/AppContext";
-import {
-  BRIDGE_LANG_LABELS,
-  VERIFIED_BRIDGE_LANGS,
-  type BridgeLangCode,
-} from "../schemas";
+import type { LectureStage } from "../schemas";
 
-export function Create() {
+type Job = { id: string; stage: LectureStage } | { error: string } | null;
+
+// Uploads the file, then asks for the lecture every second and follows its stage.
+function useBuildJob() {
   const navigate = useNavigate();
-  const { user, setUser } = useApp();
-  const [langs, setLangs] = useState<BridgeLangCode[]>(
-    user?.bridgeLangs?.length ? user.bridgeLangs : ["fr", "ary"]
-  );
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [job, setJob] = useState<{
-    id: string;
-    status: string;
-    error?: string | null;
-  } | null>(null);
-
-  const toggleLang = (code: BridgeLangCode) => {
-    setLangs((prev) => {
-      if (prev.includes(code)) return prev.filter((l) => l !== code);
-      if (prev.length >= 2) return [prev[1], code];
-      return [...prev, code];
-    });
-  };
-
-  const handleGenerate = async () => {
-    if (!selectedFile) return;
+  const [job, setJob] = useState<Job>(null);
+  const jobId = job && "id" in job ? job.id : "";
+  useEffect(() => {
+    if (!jobId) return;
+    return pollLecture(jobId, (lecture) => {
+      if (lecture.status === "READY") navigate(`/set/${lecture.id}`);
+      else if (lecture.status === "FAILED") setJob({ error: lecture.error ?? "Something went wrong." });
+      else setJob({ id: lecture.id, stage: lecture.stage });
+    }, (err) => setJob({ error: err.message }));
+  }, [jobId, navigate]);
+  // Sends the file. The backend answers at once and keeps working in the background.
+  const build = async (file: File) => {
+    setJob({ id: "", stage: "READING" });
     try {
-      // Save chosen bridge languages before uploading
-      if (user) {
-        const updated = await api.updateProfile({ bridgeLangs: langs });
-        setUser(updated);
-      }
-
-      const res = await api.uploadLecture(selectedFile);
-      if (res.status === "DONE") {
-        navigate(`/lectures/${res.id}`);
-        return;
-      }
-
-      setJob({ id: res.id, status: res.status });
-      const unsub = api.subscribeLectureEvents(res.id, (ev) => {
-        setJob({ id: res.id, status: ev.status, error: ev.error });
-        if (ev.status === "DONE") {
-          unsub();
-          navigate(`/lectures/${res.id}`);
-        }
-      });
+      setJob({ id: (await api.upload(file)).id, stage: "READING" });
     } catch (err) {
-      setJob({
-        id: "err",
-        status: "FAILED",
-        error: err instanceof Error ? err.message : "Upload failed",
-      });
+      setJob({ error: (err as Error).message });
     }
   };
+  return { job, build };
+}
 
+// Pick a file, build the study set, and watch the steps until it is ready.
+export function Create() {
+  const [file, setFile] = useState<File | null>(null);
+  const { job, build } = useBuildJob();
+  const failed = job && "error" in job ? job.error : null;
   return (
     <Shell>
-      <div className="max-w-3xl space-y-6">
-        <div className="space-y-1">
-          <Link
-            to="/library"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            Back to Home
-          </Link>
-          <h1 className="font-editorial text-3xl font-semibold">Create a Study Set</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Upload your slides or chapter, confirm your bridge languages, and Claro will build
-            your plain-language guide, flashcards, and audio reader.
-          </p>
-        </div>
-
-        {job ? (
-          <ProcessingView
-            status={job.status}
-            error={job.error}
-            onRetry={() => {
-              setJob(null);
-              setSelectedFile(null);
-            }}
-          />
+      <div className="max-w-2xl space-y-6">
+        <h1 className="font-editorial text-3xl font-semibold">New study set</h1>
+        {job && "stage" in job ? (
+          <ProcessingView stage={job.stage} />
         ) : (
-          <div className="space-y-6">
-            <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-4">
-              <h2 className="font-editorial text-lg font-semibold">1. Choose Document</h2>
-              <UploadZone onFileSelected={setSelectedFile} />
-              {selectedFile && (
-                <div className="flex items-center justify-between rounded-xl bg-[var(--accent-soft)] px-4 py-3 text-sm">
-                  <div className="flex items-center gap-2 font-medium">
-                    <Check className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
-                    <span>{selectedFile.name}</span>
-                  </div>
-                  <span className="font-mono-code text-xs text-[var(--text-secondary)]">
-                    {(selectedFile.size / 1024).toFixed(0)} KB
-                  </span>
-                </div>
-              )}
-            </section>
-
-            <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-4">
-              <div>
-                <h2 className="font-editorial text-lg font-semibold">
-                  2. Bridge Languages (up to 2)
-                </h2>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  Terms will be explained in plain language and translated into these languages.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {(Object.keys(BRIDGE_LANG_LABELS) as BridgeLangCode[]).map((code) => {
-                  const active = langs.includes(code);
-                  const verified = VERIFIED_BRIDGE_LANGS.has(code);
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleLang(code)}
-                      className={`rounded-xl border px-3.5 py-2 text-sm min-h-[42px] flex items-center gap-2 ${
-                        active
-                          ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold"
-                          : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
-                      }`}
-                    >
-                      <span>{BRIDGE_LANG_LABELS[code]}</span>
-                      {!verified && <span className="text-[10px] opacity-70">(AI)</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <div className="flex items-center justify-end gap-3">
-              <Link
-                to="/library"
-                className="rounded-xl border border-[var(--border-subtle)] px-5 py-3 text-sm font-medium hover:bg-[var(--bg-subtle)] min-h-[44px] inline-flex items-center"
-              >
-                Cancel
-              </Link>
-              <button
-                type="button"
-                disabled={!selectedFile}
-                onClick={() => void handleGenerate()}
-                className="rounded-xl bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50 min-h-[44px]"
-              >
-                Build Study Set
-              </button>
-            </div>
-          </div>
+          <>
+            <UploadZone file={file} onFile={setFile} />
+            {failed && <BuildError message={failed} />}
+            <button type="button" disabled={!file} onClick={() => file && void build(file)} className="btn-primary">
+              {failed ? "Try again" : "Build study set"}
+            </button>
+            <p className="text-sm muted">The text of your file is sent to Google Gemini to build the set. The file itself is never kept.</p>
+          </>
         )}
       </div>
     </Shell>
+  );
+}
+
+// The honest error message when building failed.
+function BuildError({ message }: { message: string }) {
+  return (
+    <div role="alert" className="panel border-[var(--danger)] p-5 space-y-1">
+      <p className="font-semibold">We could not build this study set.</p>
+      <p className="muted">{message}</p>
+    </div>
   );
 }

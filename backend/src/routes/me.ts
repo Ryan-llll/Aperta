@@ -1,94 +1,58 @@
 import { Router } from "express";
 import { prisma } from "../db.js";
-import { UpdateProfileBodySchema } from "../schemas.js";
-import { type AuthenticatedRequest, requireAuth } from "../auth/middleware.js";
+import { type AuthedRequest, requireAuth } from "../auth/middleware.js";
+import { endSession } from "../auth/sessions.js";
+import { bestArm } from "../learning/bandit.js";
+import { type Learned, type SupportPref, UpdateProfileBodySchema } from "../schemas.js";
+import { toProfile } from "./auth.js";
+import { getArms } from "./study.js";
 
 export const meRouter = Router();
-
 meRouter.use(requireAuth);
 
-meRouter.patch("/profile", async (req: AuthenticatedRequest, res, next) => {
-  try {
-    const parsed = UpdateProfileBodySchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: "Invalid profile payload", details: parsed.error.flatten() });
-      return;
-    }
+// We only name a best card format after this many answers.
+const ANSWERS_BEFORE_GUESSING = 5;
 
-    const updated = await prisma.user.update({
-      where: { id: req.user!.id },
-      data: {
-        ...(parsed.data.supportPrefs !== undefined
-          ? { supportPrefs: parsed.data.supportPrefs }
-          : {}),
-        ...(parsed.data.bridgeLangs !== undefined
-          ? { bridgeLangs: parsed.data.bridgeLangs }
-          : {}),
-        ...(parsed.data.consent === true ? { consentAt: new Date() } : {}),
-      },
-    });
-
-    res.json({
-      user: {
-        id: updated.id,
-        email: updated.email,
-        isGuest: updated.isGuest,
-        supportPrefs: updated.supportPrefs,
-        bridgeLangs: updated.bridgeLangs,
-        consentAt: updated.consentAt ? updated.consentAt.toISOString() : null,
-        createdAt: updated.createdAt.toISOString(),
-      },
-    });
-  } catch (err) {
-    next(err);
+// Saves the onboarding answer ("what helps you?") and marks onboarding as done.
+meRouter.patch("/profile", async (req: AuthedRequest, res) => {
+  const body = UpdateProfileBodySchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Those preferences could not be saved." });
+    return;
   }
+  const user = await prisma.user.update({ where: { id: req.user!.id }, data: body.data });
+  res.json({ user: toProfile(user) });
 });
 
-meRouter.get("/export", async (req: AuthenticatedRequest, res, next) => {
-  try {
-    const userId = req.user!.id;
-    const [user, lectures, cards, reviews, banditArms] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          email: true,
-          isGuest: true,
-          supportPrefs: true,
-          bridgeLangs: true,
-          consentAt: true,
-          createdAt: true,
-        },
-      }),
-      prisma.lecture.findMany({
-        where: { userId },
-        include: { chunks: true },
-      }),
-      prisma.card.findMany({ where: { userId } }),
-      prisma.reviewLog.findMany({ where: { userId } }),
-      prisma.banditArm.findMany({ where: { userId } }),
-    ]);
-
-    res.setHeader("Content-Disposition", 'attachment; filename="claro-data-export.json"');
-    res.json({
-      exportedAt: new Date().toISOString(),
-      user,
-      lectures,
-      cards,
-      reviews,
-      banditArms,
-    });
-  } catch (err) {
-    next(err);
-  }
+// What Aperta has learned about the student, in a form the frontend can say in plain words.
+meRouter.get("/learned", async (req: AuthedRequest, res) => {
+  const user = req.user!;
+  const answers = await prisma.reviewLog.count({ where: { userId: user.id } });
+  const arms = await getArms(user.id, user.supportPrefs);
+  const learned: Learned = {
+    supportPrefs: user.supportPrefs as SupportPref[],
+    bestFormat: answers >= ANSWERS_BEFORE_GUESSING ? bestArm(arms) : null,
+  };
+  res.json(learned);
 });
 
-meRouter.delete("/", async (req: AuthenticatedRequest, res, next) => {
-  try {
-    await prisma.user.delete({ where: { id: req.user!.id } });
-    res.clearCookie("claro_session", { path: "/" });
-    res.status(204).end();
-  } catch (err) {
-    next(err);
-  }
+// Everything we store about the student, as one JSON download.
+meRouter.get("/export", async (req: AuthedRequest, res) => {
+  const userId = req.user!.id;
+  const [lectures, cards, reviews, mastery, banditArms] = await Promise.all([
+    prisma.lecture.findMany({ where: { userId }, include: { chunks: true, concepts: true, links: true } }),
+    prisma.card.findMany({ where: { userId } }),
+    prisma.reviewLog.findMany({ where: { userId } }),
+    prisma.mastery.findMany({ where: { userId } }),
+    prisma.banditArm.findMany({ where: { userId } }),
+  ]);
+  res.setHeader("Content-Disposition", 'attachment; filename="aperta-my-data.json"');
+  res.json({ profile: toProfile(req.user!), lectures, cards, reviews, mastery, banditArms });
+});
+
+// Deletes the account and, through cascading deletes, everything linked to it.
+meRouter.delete("/", async (req: AuthedRequest, res) => {
+  await prisma.user.delete({ where: { id: req.user!.id } });
+  await endSession(req, res);
+  res.status(204).end();
 });

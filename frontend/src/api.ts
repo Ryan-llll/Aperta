@@ -1,192 +1,103 @@
 import { mockApi } from "./mock";
 import type {
   ArmKey,
-  BridgeLangCode,
+  CardReason,
   CardView,
+  Learned,
   LectureDetail,
   LectureSummary,
-  MetricsResponse,
+  Progress,
   ReviewRating,
   SupportPref,
   UserProfile,
 } from "./schemas";
 
-const IS_MOCK = import.meta.env.VITE_MOCK === "1";
+export type NextCard = { card: CardView; armKey: ArmKey; reason: CardReason } | { card: null };
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+// Calls the backend and returns its JSON. Throws with the server's message on errors.
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const isJson = typeof init.body === "string";
   const res = await fetch(url, {
     credentials: "include",
-    headers: {
-      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
-      ...(init?.headers ?? {}),
-    },
     ...init,
+    headers: isJson ? { "Content-Type": "application/json" } : undefined,
   });
-
   if (!res.ok) {
-    const errBody = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(errBody.error || `Request failed (${res.status})`);
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `Request failed (${res.status})`);
   }
-
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  return res.status === 204 ? (undefined as T) : res.json();
 }
 
-export const api = {
-  async getMe(): Promise<UserProfile | null> {
-    if (IS_MOCK) return mockApi.getMe();
-    try {
-      const data = await requestJson<{ user: UserProfile }>("/api/auth/me");
-      return data.user;
-    } catch {
-      return null;
-    }
-  },
+// Sends a POST, PATCH or DELETE with an optional JSON body.
+function send<T>(method: string, url: string, body?: unknown): Promise<T> {
+  return request<T>(url, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+}
 
-  async startGuest(): Promise<UserProfile> {
-    if (IS_MOCK) return mockApi.startGuest();
-    const data = await requestJson<{ user: UserProfile }>("/api/auth/guest", {
-      method: "POST",
-    });
-    return data.user;
-  },
-
-  async register(email: string, password: string): Promise<UserProfile> {
-    if (IS_MOCK) return mockApi.register(email);
-    const data = await requestJson<{ user: UserProfile }>("/api/auth/register", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
-    return data.user;
-  },
-
-  async login(email: string, password: string): Promise<UserProfile> {
-    if (IS_MOCK) return mockApi.login(email);
-    const data = await requestJson<{ user: UserProfile }>("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
-    return data.user;
-  },
-
-  async logout(): Promise<void> {
-    if (IS_MOCK) return mockApi.logout();
-    await requestJson<void>("/api/auth/logout", { method: "POST" });
-  },
-
-  async updateProfile(payload: {
-    supportPrefs?: SupportPref[];
-    bridgeLangs?: BridgeLangCode[];
-    consent?: boolean;
-  }): Promise<UserProfile> {
-    if (IS_MOCK) return mockApi.updateProfile(payload);
-    const data = await requestJson<{ user: UserProfile }>("/api/me/profile", {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
-    return data.user;
-  },
-
-  async exportMyData(): Promise<Blob> {
-    if (IS_MOCK) {
-      const user = await mockApi.getMe();
-      return new Blob([JSON.stringify({ user, note: "Mock export" }, null, 2)], {
-        type: "application/json",
-      });
-    }
-    const res = await fetch("/api/me/export", { credentials: "include" });
-    if (!res.ok) throw new Error("Failed to export data");
-    return res.blob();
-  },
-
-  async deleteMyAccount(): Promise<void> {
-    if (IS_MOCK) return mockApi.logout();
-    await requestJson<void>("/api/me", { method: "DELETE" });
-  },
-
-  async listLectures(): Promise<LectureSummary[]> {
-    if (IS_MOCK) return mockApi.listLectures();
-    const data = await requestJson<{ lectures: LectureSummary[] }>("/api/lectures");
-    return data.lectures;
-  },
-
-  async getLecture(id: string): Promise<LectureDetail> {
-    if (IS_MOCK) return mockApi.getLecture(id);
-    const data = await requestJson<{ lecture: LectureDetail }>(`/api/lectures/${id}`);
-    return data.lecture;
-  },
-
-  async uploadLecture(
-    file: File
-  ): Promise<{ id: string; status: string; cacheHit: boolean }> {
-    if (IS_MOCK) return mockApi.uploadLecture(file);
+const realApi = {
+  // The logged-in user, or null.
+  me: () => request<{ user: UserProfile }>("/api/auth/me").then((d) => d.user, () => null),
+  // Starts a guest account.
+  guest: () => send<{ user: UserProfile }>("POST", "/api/auth/guest").then((d) => d.user),
+  // Creates an account (or upgrades the current guest).
+  register: (email: string, password: string) =>
+    send<{ user: UserProfile }>("POST", "/api/auth/register", { email, password }).then((d) => d.user),
+  // Logs in with email and password.
+  login: (email: string, password: string) =>
+    send<{ user: UserProfile }>("POST", "/api/auth/login", { email, password }).then((d) => d.user),
+  // Logs out.
+  logout: () => send<void>("POST", "/api/auth/logout"),
+  // Saves the onboarding answer.
+  updateProfile: (body: { supportPrefs?: SupportPref[]; onboarded?: boolean }) =>
+    send<{ user: UserProfile }>("PATCH", "/api/me/profile", body).then((d) => d.user),
+  // What Aperta learned about the student.
+  learned: () => request<Learned>("/api/me/learned"),
+  // All stored data as a JSON file.
+  exportData: () => fetch("/api/me/export", { credentials: "include" }).then((r) => r.blob()),
+  // Deletes the account and all its data.
+  deleteAccount: () => send<void>("DELETE", "/api/me"),
+  // All study sets.
+  lectures: () => request<{ lectures: LectureSummary[] }>("/api/lectures").then((d) => d.lectures),
+  // One study set with everything in it.
+  lecture: (id: string) => request<{ lecture: LectureDetail }>(`/api/lectures/${id}`).then((d) => d.lecture),
+  // Uploads a file to build a new study set.
+  upload: (file: File) => {
     const form = new FormData();
     form.append("file", file);
-    return requestJson("/api/lectures", { method: "POST", body: form });
+    return request<{ id: string }>("/api/lectures", { method: "POST", body: form });
   },
-
-  subscribeLectureEvents(
-    id: string,
-    onEvent: (ev: { status: string; error?: string | null; title?: string | null }) => void
-  ): () => void {
-    if (IS_MOCK) return mockApi.subscribeEvents(id, onEvent);
-    const es = new EventSource(`/api/lectures/${id}/events`, { withCredentials: true });
-    es.onmessage = (msg) => {
-      try {
-        const parsed = JSON.parse(msg.data);
-        onEvent(parsed);
-        if (parsed.status === "DONE" || parsed.status === "FAILED") {
-          es.close();
-        }
-      } catch {
-        // ignore malformed frame
-      }
-    };
-    es.onerror = () => {
-      es.close();
-    };
-    return () => es.close();
-  },
-
-  async deleteLecture(id: string): Promise<void> {
-    if (IS_MOCK) return mockApi.deleteLecture(id);
-    await requestJson<void>(`/api/lectures/${id}`, { method: "DELETE" });
-  },
-
-  async getNextReview(
-    lectureId?: string
-  ): Promise<{ card: CardView | null; armKey: ArmKey | null }> {
-    if (IS_MOCK) return mockApi.getNextReview(lectureId);
-    const q = lectureId ? `?lectureId=${encodeURIComponent(lectureId)}` : "";
-    return requestJson(`/api/review/next${q}`);
-  },
-
-  async submitReview(
-    cardId: string,
-    rating: ReviewRating,
-    armKey: ArmKey,
-    ms: number
-  ): Promise<void> {
-    if (IS_MOCK) return mockApi.submitReview(cardId, rating, armKey, ms);
-    await requestJson("/api/review", {
-      method: "POST",
-      body: JSON.stringify({ cardId, rating, armKey, ms }),
-    });
-  },
-
-  async getProgress(): Promise<{
-    dueToday: number;
-    mastered: number;
-    totalCards: number;
-    weakTerms: Array<{ id: string; heading: string; lapses: number; lectureId: string }>;
-    banditArms: Array<{ armKey: ArmKey; alpha: number; beta: number }>;
-  }> {
-    if (IS_MOCK) return mockApi.getProgress();
-    return requestJson("/api/progress");
-  },
-
-  async getMetrics(): Promise<MetricsResponse> {
-    if (IS_MOCK) return mockApi.getMetrics();
-    return requestJson("/api/metrics");
-  },
+  // Deletes one study set.
+  deleteLecture: (id: string) => send<void>("DELETE", `/api/lectures/${id}`),
+  // The next flashcard to study in a set.
+  nextCard: (lectureId: string) => request<NextCard>(`/api/study/next?lectureId=${encodeURIComponent(lectureId)}`),
+  // Saves one flashcard answer.
+  review: (cardId: string, rating: ReviewRating, armKey: ArmKey, ms: number) =>
+    send<{ rootCause: { conceptId: string; name: string } | null }>("POST", "/api/study/review", { cardId, rating, armKey, ms }),
+  // Due cards, mastered and weak concepts, what is up next.
+  progress: () => request<Progress>("/api/study/progress"),
 };
+
+export type Api = typeof realApi;
+
+// Demo mode (VITE_MOCK=1) swaps in the in-memory demo, with the same functions.
+export const api: Api = import.meta.env.VITE_MOCK === "1" ? mockApi : realApi;
+
+// Asks for the lecture every second until it is no longer processing. Returns a stop function.
+export function pollLecture(id: string, onUpdate: (lecture: LectureDetail) => void, onError: (e: Error) => void) {
+  let stopped = false;
+  // Fetches once, then schedules the next fetch while still processing.
+  const tick = async () => {
+    try {
+      const lecture = await api.lecture(id);
+      if (stopped) return;
+      onUpdate(lecture);
+      if (lecture.status === "PROCESSING") setTimeout(tick, 1000);
+    } catch (err) {
+      if (!stopped) onError(err as Error);
+    }
+  };
+  void tick();
+  return () => {
+    stopped = true;
+  };
+}

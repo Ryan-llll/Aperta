@@ -1,56 +1,41 @@
 import crypto from "node:crypto";
-import type { CookieOptions, Request, Response } from "express";
+import type { Request, Response } from "express";
 import { prisma } from "../db.js";
 
-export const SESSION_COOKIE_NAME = "claro_session";
-export const SESSION_TTL_DAYS = 14;
+export const SESSION_COOKIE = "aperta_session";
+const SESSION_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function hashSessionToken(token: string): string {
+// Hashes a session token so the database never holds the real one.
+export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-export function generateSessionToken(): string {
-  return crypto.randomBytes(32).toString("hex");
-}
-
-export function sessionCookieOptions(): CookieOptions {
-  const isProd = process.env.NODE_ENV === "production";
-  return {
+// Creates a session row and sends the raw token in an httpOnly cookie.
+export async function startSession(userId: string, res: Response): Promise<void> {
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * DAY_MS);
+  await prisma.session.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
+  res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: isProd,
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_TTL_DAYS * 24 * 60 * 60 * 1000,
-  };
-}
-
-export async function createSessionForUser(userId: string, res: Response): Promise<string> {
-  const rawToken = generateSessionToken();
-  const tokenHash = hashSessionToken(rawToken);
-  const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
-
-  await prisma.session.create({
-    data: { userId, tokenHash, expiresAt },
+    maxAge: SESSION_DAYS * DAY_MS,
   });
-
-  res.cookie(SESSION_COOKIE_NAME, rawToken, sessionCookieOptions());
-  return rawToken;
 }
 
-export function extractSessionToken(req: Request): string | null {
-  const cookieHeader = req.headers.cookie;
-  if (!cookieHeader) return null;
-  for (const part of cookieHeader.split(";")) {
-    const [k, ...rest] = part.trim().split("=");
-    if (k === SESSION_COOKIE_NAME) {
-      return decodeURIComponent(rest.join("="));
-    }
+// Reads the session token from the Cookie header, if there is one.
+export function readToken(req: Request): string | null {
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === SESSION_COOKIE) return decodeURIComponent(rest.join("="));
   }
   return null;
 }
 
-export async function deleteSessionByToken(rawToken: string, res: Response): Promise<void> {
-  const tokenHash = hashSessionToken(rawToken);
-  await prisma.session.deleteMany({ where: { tokenHash } });
-  res.clearCookie(SESSION_COOKIE_NAME, { path: "/" });
+// Deletes the current session and clears the cookie.
+export async function endSession(req: Request, res: Response): Promise<void> {
+  const token = readToken(req);
+  if (token) await prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } });
+  res.clearCookie(SESSION_COOKIE, { path: "/" });
 }

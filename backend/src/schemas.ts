@@ -1,130 +1,71 @@
 import { z } from "zod";
 
-export const SupportPrefSchema = z.enum([
-  "language",
-  "focus",
-  "reading",
-  "vision",
-]);
+// What the student told us helps them. Never a diagnosis.
+export const SupportPrefSchema = z.enum(["language", "focus", "reading", "vision"]);
 export type SupportPref = z.infer<typeof SupportPrefSchema>;
 
-export const BridgeLangCodeSchema = z.enum([
-  "en",
-  "fr",
-  "ary", // Moroccan Darija (Latin-script Arabizi)
-  "es",
-  "ar",
-  "de",
-  "pt",
-]);
-export type BridgeLangCode = z.infer<typeof BridgeLangCodeSchema>;
-
-export const VERIFIED_BRIDGE_LANGS: ReadonlySet<string> = new Set([
-  "en",
-  "fr",
-  "ary",
-]);
-
-export const BRIDGE_LANG_LABELS: Record<BridgeLangCode, string> = {
-  en: "English",
-  fr: "Français",
-  ary: "Darija (Arabizi)",
-  es: "Español",
-  ar: "العربية (Arabic)",
-  de: "Deutsch",
-  pt: "Português",
-};
-
-export const LectureStatusSchema = z.enum([
-  "QUEUED",
-  "PARSING",
-  "GENERATING",
-  "VALIDATING",
-  "DONE",
-  "FAILED",
-]);
-export type LectureStatus = z.infer<typeof LectureStatusSchema>;
-
+// The three card layouts the bandit chooses between.
 export const ArmKeySchema = z.enum(["full", "recall_first", "minimal"]);
 export type ArmKey = z.infer<typeof ArmKeySchema>;
 
-export const ReviewRatingSchema = z.union([
-  z.literal(1),
-  z.literal(2),
-  z.literal(3),
-  z.literal(4),
-]);
+// 1 = Again, 2 = Hard, 3 = Good, 4 = Easy.
+export const ReviewRatingSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]);
 export type ReviewRating = z.infer<typeof ReviewRatingSchema>;
 
-export const ChunkSchema = z.object({
-  idx: z.number().int().nonnegative(),
-  label: z.string().min(1),
-  text: z.string(),
-});
+export type LectureStatus = "PROCESSING" | "READY" | "FAILED";
+export type LectureStage = "READING" | "UNDERSTANDING" | "CHECKING" | "READY";
+
+export const ChunkSchema = z.object({ idx: z.number().int().nonnegative(), label: z.string().min(1), text: z.string() });
 export type Chunk = z.infer<typeof ChunkSchema>;
 
-export const TermTranslationSchema = z.object({
-  lang: BridgeLangCodeSchema,
-  term: z.string().min(1),
-  explanation: z.string().min(1),
-  verified: z.boolean().optional(),
-});
-export type TermTranslation = z.infer<typeof TermTranslationSchema>;
+// Every generated item points to one slide (sourceIdx) and the exact phrase found there.
+const source = { sourceIdx: z.number().int().nonnegative(), phrase: z.string().optional() };
 
-export const GlossaryTermSchema = z.object({
+const TranslationSchema = z.object({ term: z.string().min(1), text: z.string().min(1) });
+
+export const TermSchema = z.object({
   term: z.string().min(1),
-  simpleExplanation: z.string().min(1),
+  simple: z.string().min(1),
   example: z.string().optional(),
-  translations: z.array(TermTranslationSchema),
-  sourceIdx: z.array(z.number().int().nonnegative()).min(1),
+  fr: TranslationSchema,
+  ary: TranslationSchema,
+  ...source,
 });
-export type GlossaryTerm = z.infer<typeof GlossaryTermSchema>;
+export type Term = z.infer<typeof TermSchema>;
 
-export const FlashcardDraftSchema = z.object({
+export const ConceptDraftSchema = z.object({ name: z.string().min(1), definition: z.string().min(1), ...source });
+export type ConceptDraft = z.infer<typeof ConceptDraftSchema>;
+
+// "from" needs "to".
+export const LinkDraftSchema = z.object({ from: z.string().min(1), to: z.string().min(1) });
+export type LinkDraft = z.infer<typeof LinkDraftSchema>;
+
+export const CardDraftSchema = z.object({
+  concept: z.string().optional(),
   heading: z.string().min(1),
   bullets: z.array(z.string().min(1)).min(1).max(3),
   question: z.string().min(1),
   answer: z.string().min(1),
-  sourceIdx: z.array(z.number().int().nonnegative()).min(1),
+  ...source,
 });
-export type FlashcardDraft = z.infer<typeof FlashcardDraftSchema>;
+export type CardDraft = z.infer<typeof CardDraftSchema>;
 
 export const DigestSchema = z.object({
   title: z.string().min(1),
   docLanguage: z.string().min(2).default("en"),
   overview: z.string().min(1),
   keyTakeaways: z.array(z.string().min(1)).min(1).max(6),
-  glossary: z.array(GlossaryTermSchema),
-  cards: z.array(FlashcardDraftSchema),
+  terms: z.array(TermSchema),
+  concepts: z.array(ConceptDraftSchema),
+  links: z.array(LinkDraftSchema).default([]),
+  cards: z.array(CardDraftSchema),
 });
 export type Digest = z.infer<typeof DigestSchema>;
 
-export const UserProfileSchema = z.object({
-  id: z.string(),
-  email: z.string().email().nullable(),
-  isGuest: z.boolean(),
-  supportPrefs: z.array(SupportPrefSchema),
-  bridgeLangs: z.array(BridgeLangCodeSchema).max(2),
-  consentAt: z.string().nullable(),
-  createdAt: z.string(),
-});
-export type UserProfile = z.infer<typeof UserProfileSchema>;
+export const UpdateProfileBodySchema = z.object({ supportPrefs: z.array(SupportPrefSchema).optional(), onboarded: z.boolean().optional() });
 
-export const UpdateProfileBodySchema = z.object({
-  supportPrefs: z.array(SupportPrefSchema).optional(),
-  bridgeLangs: z.array(BridgeLangCodeSchema).max(2).optional(),
-  consent: z.boolean().optional(),
-});
-
-export const RegisterBodySchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8).max(128),
-});
-
-export const LoginBodySchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1).max(128),
-});
+export const RegisterBodySchema = z.object({ email: z.string().email(), password: z.string().min(8).max(128) });
+export const LoginBodySchema = z.object({ email: z.string().email(), password: z.string().min(1).max(128) });
 
 export const ReviewSubmitBodySchema = z.object({
   cardId: z.string().min(1),
@@ -133,53 +74,72 @@ export const ReviewSubmitBodySchema = z.object({
   ms: z.number().int().nonnegative().max(600_000),
 });
 
-export const CardViewSchema = z.object({
-  id: z.string(),
-  lectureId: z.string(),
-  heading: z.string(),
-  bullets: z.array(z.string()),
-  question: z.string(),
-  answer: z.string(),
-  sourceIdx: z.array(z.number().int()),
-  dueAt: z.string(),
-  intervalDays: z.number(),
-  ease: z.number(),
-  reps: z.number().int(),
-  lapses: z.number().int(),
-});
-export type CardView = z.infer<typeof CardViewSchema>;
+export interface UserProfile {
+  id: string;
+  email: string | null;
+  isGuest: boolean;
+  supportPrefs: SupportPref[];
+  onboarded: boolean;
+}
 
-export const LectureSummarySchema = z.object({
-  id: z.string(),
-  filename: z.string(),
-  title: z.string().nullable(),
-  status: LectureStatusSchema,
-  error: z.string().nullable(),
-  groundingPct: z.number().nullable(),
-  tokensIn: z.number().int().nullable(),
-  tokensOut: z.number().int().nullable(),
-  ms: z.number().int().nullable(),
-  createdAt: z.string(),
-});
-export type LectureSummary = z.infer<typeof LectureSummarySchema>;
+export interface CardView {
+  id: string;
+  conceptId: string | null;
+  heading: string;
+  bullets: string[];
+  question: string;
+  answer: string;
+  sourceIdx: number;
+  phrase: string;
+  reviewFirst: string | null;
+  dueAt: string;
+}
 
-export const LectureDetailSchema = LectureSummarySchema.extend({
-  langKey: z.string(),
-  digest: DigestSchema.nullable(),
-  chunks: z.array(ChunkSchema),
-  cards: z.array(CardViewSchema),
-});
-export type LectureDetail = z.infer<typeof LectureDetailSchema>;
+export interface ConceptView {
+  id: string;
+  name: string;
+  definition: string;
+  sourceIdx: number;
+  phrase: string;
+  importance: number;
+  order: number;
+  layer: number;
+  mastery: number | null;
+}
 
-export const MetricsResponseSchema = z.object({
-  totalRequests: z.number().int(),
-  p50Ms: z.number(),
-  p95Ms: z.number(),
-  totalLectures: z.number().int(),
-  doneLectures: z.number().int(),
-  cacheHitRate: z.number(),
-  avgGroundingPct: z.number().nullable(),
-  avgLectureMs: z.number().nullable(),
-  estimatedCostPerLectureUsd: z.number().nullable(),
-});
-export type MetricsResponse = z.infer<typeof MetricsResponseSchema>;
+export interface LectureSummary {
+  id: string;
+  filename: string;
+  title: string | null;
+  status: LectureStatus;
+  stage: LectureStage;
+  error: string | null;
+  isDemo: boolean;
+  cardCount: number;
+  conceptCount: number;
+}
+
+export interface LectureDetail extends LectureSummary {
+  digest: Digest | null;
+  chunks: Chunk[];
+  cards: CardView[];
+  concepts: ConceptView[];
+  links: Array<{ from: string; to: string }>;
+}
+
+// Why the scheduler picked this card, turned into one sentence by the frontend.
+export type CardReason =
+  | { kind: "root"; missed: string; concept: string }
+  | { kind: "new" | "hard" | "due" };
+
+export interface Progress {
+  dueToday: number;
+  mastered: number;
+  weak: Array<{ conceptId: string; name: string; lectureId: string; lectureTitle: string }>;
+  upNext: { lectureId: string; title: string; concept: string | null } | null;
+}
+
+export interface Learned {
+  supportPrefs: SupportPref[];
+  bestFormat: ArmKey | null;
+}

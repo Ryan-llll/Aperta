@@ -15,6 +15,10 @@
   --focus-ring: #9a5b13;
   --danger: #b42318;
   --success: #166534;
+  --mastery-new: #d6cdbd;
+  --mastery-low: #c2412d;
+  --mastery-mid: #c58516;
+  --mastery-high: #3d7a4b;
 }
 
 [data-theme="dark"] {
@@ -31,6 +35,10 @@
   --focus-ring: #e6c594;
   --danger: #f97066;
   --success: #4ade80;
+  --mastery-new: #4d463f;
+  --mastery-low: #f07a6a;
+  --mastery-mid: #e7b453;
+  --mastery-high: #6cc28a;
 }
 
 [data-theme="contrast"] {
@@ -47,6 +55,10 @@
   --focus-ring: #ffe600;
   --danger: #ff6b6b;
   --success: #00ff88;
+  --mastery-new: #7a7a7a;
+  --mastery-low: #ff6b6b;
+  --mastery-mid: #ffd23f;
+  --mastery-high: #00ff88;
 }
 
 @layer base {
@@ -67,14 +79,102 @@
     font-family: "Lexend", system-ui, sans-serif;
   }
 
-  .font-mono-code {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-  }
-
   *:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
+}
+
+/* A few shared building blocks, so every screen looks the same. */
+@layer components {
+  .panel {
+    border-radius: 1rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .muted {
+    color: var(--text-secondary);
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .btn-secondary:hover {
+    background: var(--bg-subtle);
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-link {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .btn-link:hover {
+    text-decoration: underline;
+  }
+
+  .input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+  }
+
+  .label-caps {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+}
+
+/* The ring around a concept that should be reviewed next. */
+@keyframes pulse-ring {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.pulse-ring {
+  animation: pulse-ring 1.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

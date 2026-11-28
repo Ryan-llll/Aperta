@@ -1,202 +1,72 @@
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useApp } from "../context/AppContext";
-import {
-  BRIDGE_LANG_LABELS,
-  VERIFIED_BRIDGE_LANGS,
-  type BridgeLangCode,
-  type SupportPref,
-} from "../schemas";
+import type { SupportPref } from "../schemas";
 
-const SUPPORT_OPTIONS: Array<{ id: SupportPref; label: string; desc: string }> = [
-  {
-    id: "language",
-    label: "Plain-language explanations & translations",
-    desc: "Break down dense academic jargon into everyday words and bridge languages.",
-  },
-  {
-    id: "focus",
-    label: "Short, one-card-at-a-time sessions",
-    desc: "Keep screens calm and uncluttered with 5-card gentle breaks.",
-  },
-  {
-    id: "reading",
-    label: "Audio read-aloud & custom spacing",
-    desc: "Listen sentence-by-sentence with Lexend font and a reading ruler.",
-  },
-  {
-    id: "vision",
-    label: "High contrast & larger text",
-    desc: "Maximize legibility with Cream, Dark, or High Contrast themes.",
-  },
-];
+export const SUPPORT_LABELS: Record<SupportPref, string> = {
+  language: "Understanding the language",
+  focus: "Staying focused",
+  reading: "Reading comfortably",
+  vision: "Seeing clearly",
+};
 
-const LANG_OPTIONS = Object.keys(BRIDGE_LANG_LABELS) as BridgeLangCode[];
-
-export function Onboarding() {
+// Saves the answers (or none, when skipped), applies them, and opens the library.
+function useFinish() {
   const navigate = useNavigate();
-  const { user, setUser, setTheme } = useApp();
-  const [prefs, setPrefs] = useState<SupportPref[]>(user?.supportPrefs ?? ["language"]);
-  const [langs, setLangs] = useState<BridgeLangCode[]>(user?.bridgeLangs ?? ["fr", "ary"]);
-  const [consent, setConsent] = useState(Boolean(user?.consentAt));
-  const [saving, setSaving] = useState(false);
-
-  const togglePref = (id: SupportPref) => {
-    setPrefs((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
-    );
+  const { setUser, setTheme } = useApp();
+  return async (prefs: SupportPref[]) => {
+    setUser(await api.updateProfile({ supportPrefs: prefs, onboarded: true }));
+    if (prefs.includes("vision")) setTheme("contrast");
+    navigate("/library");
   };
+}
 
-  const toggleLang = (code: BridgeLangCode) => {
-    setLangs((prev) => {
-      if (prev.includes(code)) return prev.filter((l) => l !== code);
-      if (prev.length >= 2) return [prev[1], code];
-      return [...prev, code];
-    });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!consent) return;
-    setSaving(true);
-    try {
-      const updated = await api.updateProfile({
-        supportPrefs: prefs,
-        bridgeLangs: langs,
-        consent: true,
-      });
-      setUser(updated);
-      if (prefs.includes("vision")) {
-        setTheme("contrast");
-      }
-      navigate("/library");
-    } finally {
-      setSaving(false);
-    }
-  };
-
+// The only onboarding screen: "What would help you most?" It can be skipped.
+export function Onboarding() {
+  const { user } = useApp();
+  const finish = useFinish();
+  const [picked, setPicked] = useState<SupportPref[]>([]);
+  if (!user) return <Navigate to="/auth" replace />;
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] px-4 py-10">
-      <form
-        onSubmit={handleSubmit}
-        className="mx-auto max-w-2xl rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-10 space-y-8 shadow-sm"
-      >
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
-            Step 1 of 1 &middot; Personalize Claro
-          </span>
-          <h1 className="font-editorial text-3xl font-semibold mt-1">
-            What helps you study best?
-          </h1>
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            Pick any preferences you like. We never ask for or store medical diagnoses.
-          </p>
+    <main className="min-h-screen flex items-center justify-center px-4 bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <div className="w-full max-w-xl space-y-8">
+        <div className="space-y-2">
+          <h1 className="font-editorial text-3xl font-semibold">What would help you most?</h1>
+          <p className="muted">Pick any. You can skip this.</p>
         </div>
-
-        {/* Support Preferences */}
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold mb-2">Support preferences</legend>
-          <div className="grid grid-cols-1 gap-2.5">
-            {SUPPORT_OPTIONS.map((opt) => {
-              const active = prefs.includes(opt.id);
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={active}
-                  onClick={() => togglePref(opt.id)}
-                  className={`text-left rounded-xl border p-4 flex items-start justify-between gap-3 transition-colors min-h-[56px] ${
-                    active
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-subtle)]"
-                  }`}
-                >
-                  <div>
-                    <div className="font-medium text-sm">{opt.label}</div>
-                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">
-                      {opt.desc}
-                    </div>
-                  </div>
-                  <span
-                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                      active
-                        ? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)]"
-                        : "border-[var(--border-subtle)]"
-                    }`}
-                  >
-                    {active && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        {/* Bridge Languages */}
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold">
-            Bridge languages (pick up to 2)
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {LANG_OPTIONS.map((code) => {
-              const active = langs.includes(code);
-              const verified = VERIFIED_BRIDGE_LANGS.has(code);
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleLang(code)}
-                  className={`rounded-xl border px-3.5 py-2 text-sm min-h-[42px] flex items-center gap-2 ${
-                    active
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
-                  }`}
-                >
-                  <span>{BRIDGE_LANG_LABELS[code]}</span>
-                  {!verified && (
-                    <span className="text-[10px] opacity-70">(AI)</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        {/* Plain-language Consent */}
-        <div className="rounded-xl bg-[var(--bg-subtle)] p-4 space-y-3 text-sm">
-          <p className="font-semibold">How your documents are handled</p>
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            Claro extracts text from your uploaded file and sends that text to our AI
-            provider (Google Gemini) to generate your study guide. We never store your
-            original file, and you can export or delete all your data at any time.
-          </p>
-          <label className="flex items-start gap-2.5 cursor-pointer">
-            <input
-              type="checkbox"
-              required
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="mt-1 h-4 w-4 accent-[var(--accent)]"
-            />
-            <span className="text-xs font-medium">
-              I understand that document text is sent to an AI provider to create my study materials.
-            </span>
-          </label>
+        <Choices picked={picked} onChange={setPicked} />
+        <div className="flex items-center gap-4">
+          <button type="button" onClick={() => void finish(picked)} className="btn-primary px-8">Continue</button>
+          <button type="button" onClick={() => void finish([])} className="btn-link">Skip</button>
         </div>
+      </div>
+    </main>
+  );
+}
 
+// The four answers as checkboxes. Any number can be picked.
+function Choices({ picked, onChange }: { picked: SupportPref[]; onChange: (p: SupportPref[]) => void }) {
+  // Adds or removes one answer.
+  const toggle = (pref: SupportPref) => onChange(picked.includes(pref) ? picked.filter((x) => x !== pref) : [...picked, pref]);
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {(Object.keys(SUPPORT_LABELS) as SupportPref[]).map((pref) => (
         <button
-          type="submit"
-          disabled={!consent || saving}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3.5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50 min-h-[48px]"
+          key={pref}
+          type="button"
+          role="checkbox"
+          aria-checked={picked.includes(pref)}
+          onClick={() => toggle(pref)}
+          className={`flex items-center justify-between rounded-xl border p-4 text-left font-medium min-h-[64px] ${
+            picked.includes(pref) ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+          }`}
         >
-          <span>{saving ? "Saving..." : "Open my study library"}</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          {SUPPORT_LABELS[pref]}
+          {picked.includes(pref) && <Check className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />}
         </button>
-      </form>
+      ))}
     </div>
   );
 }

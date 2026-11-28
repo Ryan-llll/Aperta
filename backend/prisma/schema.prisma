@@ -1,7 +1,6 @@
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
@@ -14,15 +13,14 @@ model User {
   passwordHash String?
   isGuest      Boolean     @default(true)
   supportPrefs String[]
-  bridgeLangs  String[]
-  consentAt    DateTime?
+  onboarded    Boolean     @default(false)
   createdAt    DateTime    @default(now())
-  lastSeenAt   DateTime    @default(now())
   sessions     Session[]
   lectures     Lecture[]
   cards        Card[]
   reviews      ReviewLog[]
   banditArms   BanditArm[]
+  mastery      Mastery[]
 }
 
 model Session {
@@ -36,27 +34,26 @@ model Session {
 }
 
 model Lecture {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   userId        String
   fileHash      String
   filename      String
   title         String?
   status        String
+  stage         String
   error         String?
   promptVersion String
-  langKey       String
+  isDemo        Boolean   @default(false)
   digestJson    Json?
-  groundingPct  Float?
-  tokensIn      Int?
-  tokensOut     Int?
-  ms            Int?
-  createdAt     DateTime @default(now())
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   chunks        Chunk[]
   cards         Card[]
+  concepts      Concept[]
+  links         Link[]
 
   @@index([userId, createdAt])
-  @@index([fileHash, promptVersion, langKey])
+  @@index([fileHash, promptVersion])
 }
 
 model Chunk {
@@ -70,15 +67,61 @@ model Chunk {
   @@unique([lectureId, idx])
 }
 
+model Concept {
+  id         String    @id @default(cuid())
+  lectureId  String
+  name       String
+  definition String
+  sourceIdx  Int
+  phrase     String
+  importance Float
+  order      Int
+  layer      Int
+  lecture    Lecture   @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  needs      Link[]    @relation("needs")
+  neededBy   Link[]    @relation("neededBy")
+  cards      Card[]
+  mastery    Mastery[]
+
+  @@index([lectureId])
+}
+
+// "from" needs "to": the student should understand "to" first.
+model Link {
+  id        String  @id @default(cuid())
+  lectureId String
+  fromId    String
+  toId      String
+  lecture   Lecture @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  from      Concept @relation("needs", fields: [fromId], references: [id], onDelete: Cascade)
+  to        Concept @relation("neededBy", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@index([lectureId])
+}
+
+model Mastery {
+  userId    String
+  conceptId String
+  p         Float
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  concept   Concept  @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+
+  @@id([userId, conceptId])
+}
+
 model Card {
   id           String      @id @default(cuid())
   lectureId    String
   userId       String
+  conceptId    String?
   heading      String
   bullets      Json
   question     String
   answer       String
-  sourceIdx    Int[]
+  sourceIdx    Int
+  phrase       String
+  reviewFirst  String?
   dueAt        DateTime    @default(now())
   intervalDays Float       @default(0)
   ease         Float       @default(2.5)
@@ -86,6 +129,7 @@ model Card {
   lapses       Int         @default(0)
   lecture      Lecture     @relation(fields: [lectureId], references: [id], onDelete: Cascade)
   user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  concept      Concept?    @relation(fields: [conceptId], references: [id], onDelete: SetNull)
   reviews      ReviewLog[]
 
   @@index([userId, dueAt])
@@ -114,16 +158,4 @@ model BanditArm {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, armKey])
-}
-
-model RequestLog {
-  id       String   @id @default(cuid())
-  route    String
-  status   Int
-  ms       Int
-  cacheHit Boolean  @default(false)
-  userId   String?
-  at       DateTime @default(now())
-
-  @@index([at])
 }

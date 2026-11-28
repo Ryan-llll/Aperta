@@ -23,17 +23,13 @@ function normalSample(rng: Rng): number {
  * For shape < 1, boosts via Gamma(shape + 1) * U^(1/shape).
  */
 export function gammaSample(shape: number, rng: Rng = Math.random): number {
-  if (shape <= 0) {
-    throw new Error(`Gamma shape must be positive, got ${shape}`);
-  }
+  if (shape <= 0) throw new Error(`Gamma shape must be positive, got ${shape}`);
   if (shape < 1) {
     const u = Math.max(1e-12, rng());
     return gammaSample(shape + 1, rng) * Math.pow(u, 1 / shape);
   }
-
   const d = shape - 1 / 3;
   const c = 1 / Math.sqrt(9 * d);
-
   while (true) {
     const x = normalSample(rng);
     const v = Math.pow(1 + c * x, 3);
@@ -113,4 +109,16 @@ export function updateArm(arm: ArmParams, reward: 0 | 1): ArmParams {
     alpha: arm.alpha + reward,
     beta: arm.beta + (1 - reward),
   };
+}
+
+/**
+ * The format that has worked best so far: the arm with the highest average success.
+ */
+export function bestArm(arms: ArmParams[]): ArmKey | null {
+  let best: ArmParams | null = null;
+  for (const arm of arms) {
+    const mean = arm.alpha / (arm.alpha + arm.beta);
+    if (!best || mean > best.alpha / (best.alpha + best.beta)) best = arm;
+  }
+  return best?.armKey ?? null;
 }

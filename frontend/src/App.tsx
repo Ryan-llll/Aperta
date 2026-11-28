@@ -3,25 +3,16 @@ import { AppProvider, useApp } from "./context/AppContext";
 import { Auth } from "./pages/Auth";
 import { Create } from "./pages/Create";
 import { Landing } from "./pages/Landing";
-import { Lecture } from "./pages/Lecture";
 import { Library } from "./pages/Library";
-import { Metrics } from "./pages/Metrics";
+import { MyData } from "./pages/MyData";
 import { Onboarding } from "./pages/Onboarding";
-import { Privacy } from "./pages/Privacy";
 import { Progress } from "./pages/Progress";
-import { Settings } from "./pages/Settings";
+import { StudySet } from "./pages/StudySet";
 
+// All screens of the app. Pages inside the Shell send logged-out visitors to /auth.
 function AppRoutes() {
   const { loading } = useApp();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-secondary)] text-sm">
-        Loading Claro...
-      </div>
-    );
-  }
-
+  if (loading) return <p className="p-8 text-sm muted">Loading Aperta...</p>;
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
@@ -29,17 +20,16 @@ function AppRoutes() {
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/library" element={<Library />} />
       <Route path="/create" element={<Create />} />
-      <Route path="/lectures/:id" element={<Lecture />} />
+      <Route path="/set/:id" element={<StudySet />} />
       <Route path="/progress" element={<Progress />} />
-      <Route path="/metrics" element={<Metrics />} />
-      <Route path="/settings" element={<Settings />} />
-      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/data" element={<MyData />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
 
-export function App() {
+// The root component.
+export default function App() {
   return (
     <AppProvider>
       <BrowserRouter>
@@ -48,5 +38,3 @@ export function App() {
     </AppProvider>
   );
 }
-
-export default App;

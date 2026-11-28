@@ -1,36 +1,32 @@
 {
-  "name": "claro-backend",
-  "version": "2.0.0",
+  "name": "aperta-backend",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "prisma generate && tsc",
-    "start": "node dist/index.js",
+    "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "eval": "tsx eval/run.ts",
-    "sim": "tsx src/learning/sim.ts"
+    "seed": "tsx prisma/seed.ts",
+    "sim": "tsx ../slides-material/sim.ts",
+    "eval": "tsx --env-file=.env ../slides-material/eval/run.ts"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
     "@prisma/client": "^6.5.0",
     "argon2": "^0.43.0",
-    "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2",
+    "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.1.0",
     "jszip": "^3.10.1",
     "mammoth": "^1.9.0",
     "multer": "^1.4.5-lts.2",
     "pdf-parse": "^1.1.1",
-    "pg-boss": "^10.1.5",
-    "pino": "^9.6.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/multer": "^1.4.12",
     "@types/node": "^22.13.10",

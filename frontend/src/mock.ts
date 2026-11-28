@@ -1,274 +1,123 @@
-import sampleFixture from "../../fixtures/sample-digest.json";
-import type {
-  ArmKey,
-  CardView,
-  Digest,
-  LectureDetail,
-  LectureSummary,
-  MetricsResponse,
-  ReviewRating,
-  UserProfile,
-} from "./schemas";
+// Demo mode: the same functions as the real API, answered from memory.
+import { BKT, MASTERED, pickRootCause, updateMastery, WEAK } from "../../backend/src/learning/mastery";
+import { scheduleCard } from "../../backend/src/learning/sm2";
+import type { Api, NextCard } from "./api";
+import { cardStates, demoSets } from "./mockData";
+import type { CardReason, CardView, LectureDetail, UserProfile } from "./schemas";
 
-let mockUser: UserProfile | null = null;
+let user: UserProfile | null = null;
+const sets: LectureDetail[] = demoSets;
 
-const sampleDigest: Digest = {
-  title: sampleFixture.title,
-  docLanguage: sampleFixture.docLanguage,
-  overview: sampleFixture.overview,
-  keyTakeaways: sampleFixture.keyTakeaways,
-  glossary: sampleFixture.glossary as Digest["glossary"],
-  cards: sampleFixture.cards as Digest["cards"],
-};
+// Makes a demo user. Guests have no email.
+function makeUser(email: string | null): UserProfile {
+  return { id: "demo-user", email, isGuest: !email, supportPrefs: ["language", "reading"], onboarded: Boolean(email) };
+}
 
-const mockCards: CardView[] = sampleFixture.cards.map((c, i) => ({
-  id: `card_demo_${i + 1}`,
-  lectureId: "lec_demo_01",
-  heading: c.heading,
-  bullets: c.bullets,
-  question: c.question,
-  answer: c.answer,
-  sourceIdx: c.sourceIdx,
-  dueAt: new Date(Date.now() - 60_000).toISOString(),
-  intervalDays: 0,
-  ease: 2.5,
-  reps: 0,
-  lapses: 0,
-}));
+// Finds a demo set by id, or fails like the real API would.
+function findSet(id: string): LectureDetail {
+  const set = sets.find((s) => s.id === id);
+  if (!set) throw new Error("Study set not found.");
+  return set;
+}
 
-const secondLectureDigest: Digest = {
-  title: "Linear Algebra: Eigenvalues & Transformations",
-  docLanguage: "en",
-  overview:
-    "When a matrix transforms space, most vectors change direction. Eigenvectors are the special directions that only get stretched or squished, and their eigenvalues tell you by how much.",
-  keyTakeaways: [
-    "Eigenvectors keep their span (direction) after a linear transformation.",
-    "The eigenvalue λ is the scaling factor along that eigenvector.",
-    "Found by solving det(A - λI) = 0.",
-  ],
-  glossary: [
-    {
-      term: "Eigenvector",
-      simpleExplanation:
-        "A non-zero vector whose direction stays on the same line when a matrix multiplies it.",
-      translations: [
-        {
-          lang: "fr",
-          term: "Vecteur propre",
-          explanation:
-            "Un vecteur non nul dont la direction ne change pas lors d'une transformation linéaire.",
-          verified: true,
-        },
-        {
-          lang: "ary",
-          term: "Eigenvector (Ittijah sabit)",
-          explanation:
-            "Wahad l-vecteur li melli katdarbo f matrice, kaybqa f nafs l-khat w kaytbeddel ghir t-tol dyalo.",
-          verified: true,
-        },
-      ],
-      sourceIdx: [0],
-    },
-  ],
-  cards: [
-    {
-      heading: "Eigenvalue Equation",
-      bullets: ["Av = λv", "v is non-zero eigenvector", "λ is scalar eigenvalue"],
-      question: "What does Av = λv mean geometrically?",
-      answer: "Applying matrix A to vector v only scales v by λ without rotating it off its line.",
-      sourceIdx: [0],
-    },
-  ],
-};
+// Cards waiting for review: due now, or marked "review first".
+function dueCards(set: LectureDetail): CardView[] {
+  // Teaching order of the card's concept, so basics come first.
+  const order = (c: CardView) => set.concepts.find((x) => x.id === c.conceptId)?.order ?? 0;
+  return set.cards
+    .filter((c) => c.reviewFirst || new Date(c.dueAt) <= new Date())
+    .sort((a, b) => Number(Boolean(b.reviewFirst)) - Number(Boolean(a.reviewFirst)) || a.dueAt.localeCompare(b.dueAt) || order(a) - order(b));
+}
 
-const mockLectures: LectureDetail[] = [
-  {
-    id: "lec_demo_01",
-    filename: "bio101-cellular-respiration.pptx",
-    title: sampleDigest.title,
-    status: "DONE",
-    error: null,
-    groundingPct: 100,
-    tokensIn: 1420,
-    tokensOut: 680,
-    ms: 1840,
-    createdAt: new Date().toISOString(),
-    langKey: "ary,fr",
-    digest: sampleDigest,
-    chunks: sampleFixture.chunks,
-    cards: mockCards,
-  },
-  {
-    id: "lec_demo_02",
-    filename: "math204-eigenvalues.pdf",
-    title: secondLectureDigest.title,
-    status: "DONE",
-    error: null,
-    groundingPct: 100,
-    tokensIn: 980,
-    tokensOut: 410,
-    ms: 1320,
-    createdAt: new Date(Date.now() - 86_400_000).toISOString(),
-    langKey: "ary,fr",
-    digest: secondLectureDigest,
-    chunks: [
-      {
-        idx: 0,
-        label: "Page 1",
-        text: "Linear Transformations and Eigenvectors: For a square matrix A, a non-zero vector v is an eigenvector if Av = λv for some scalar eigenvalue λ.",
-      },
-    ],
-    cards: [],
-  },
-];
+// Same reasons as the backend's whyThisCard.
+function reasonFor(set: LectureDetail, card: CardView): CardReason {
+  const state = cardStates.get(card.id)!;
+  const concept = set.concepts.find((c) => c.id === card.conceptId)?.name ?? card.heading;
+  if (card.reviewFirst) return { kind: "root", missed: card.reviewFirst, concept };
+  if (state.reps === 0 && state.lapses === 0) return { kind: "new" };
+  return { kind: state.lapses > 0 ? "hard" : "due" };
+}
 
-let mockArms: Array<{ armKey: ArmKey; alpha: number; beta: number }> = [
-  { armKey: "full", alpha: 3.5, beta: 2.0 },
-  { armKey: "recall_first", alpha: 2.5, beta: 2.0 },
-  { armKey: "minimal", alpha: 2.0, beta: 2.5 },
-];
+// After "Again": mark a card of the weakest prerequisite as "review first".
+function queueRootCause(set: LectureDetail, conceptId: string, missed: string) {
+  const prereqs = set.links.filter((l) => l.from === conceptId).map((l) => l.to);
+  const mastery = new Map(set.concepts.map((c) => [c.id, c.mastery ?? BKT.init]));
+  const rootId = pickRootCause(prereqs, mastery);
+  const card = set.cards.find((c) => c.conceptId === rootId);
+  if (!rootId || !card) return null;
+  card.reviewFirst = missed;
+  return { conceptId: rootId, name: set.concepts.find((c) => c.id === rootId)!.name };
+}
 
-export const mockApi = {
-  async getMe(): Promise<UserProfile | null> {
-    return mockUser;
+// Simulates the build stages for an upload, then fails honestly: demo mode cannot read files.
+function fakeUpload(file: File): { id: string } {
+  const id = `upload-${Date.now()}`;
+  const set: LectureDetail = { ...sets[0], id, filename: file.name, title: null, isDemo: false, status: "PROCESSING", stage: "READING" };
+  sets.unshift(set);
+  setTimeout(() => (set.stage = "UNDERSTANDING"), 1200);
+  setTimeout(() => Object.assign(set, { status: "FAILED", error: "Demo mode cannot read files. Start the backend to build real study sets." }), 2600);
+  return { id };
+}
+
+export const mockApi: Api = {
+  // The demo user, or null before logging in.
+  me: async () => user,
+  // Starts a guest in demo mode.
+  guest: async () => (user = makeUser(null)),
+  // Registers (or upgrades) in demo mode.
+  register: async (email) => (user = { ...makeUser(email), onboarded: user?.onboarded ?? false }),
+  // Logs in in demo mode.
+  login: async (email) => (user = makeUser(email)),
+  // Logs out in demo mode.
+  logout: async () => void (user = null),
+  // Saves the onboarding answer in memory.
+  updateProfile: async (body) => (user = { ...user!, ...body }),
+  // The demo has already learned that questions-first cards work best.
+  learned: async () => ({ supportPrefs: user?.supportPrefs ?? [], bestFormat: "recall_first" }),
+  // Downloads the demo data.
+  exportData: async () => new Blob([JSON.stringify({ profile: user, lectures: sets }, null, 2)]),
+  // Forgets the demo user.
+  deleteAccount: async () => void (user = null),
+  // All demo sets, without their contents.
+  lectures: async () => sets.map(({ digest, chunks, cards, concepts, links, ...summary }) => summary),
+  // A copy of one demo set, so React sees a new object after each change.
+  lecture: async (id) => structuredClone(findSet(id)),
+  // Pretends to build, then explains that demo mode cannot read files.
+  upload: async (file) => fakeUpload(file),
+  // Removes a demo set from memory.
+  deleteLecture: async (id) => void sets.splice(sets.indexOf(findSet(id)), 1),
+  // The next due card, with the same reasons as the real backend.
+  nextCard: async (lectureId): Promise<NextCard> => {
+    const set = findSet(lectureId);
+    const card = dueCards(set)[0];
+    return card ? { card, armKey: "recall_first", reason: reasonFor(set, card) } : { card: null };
   },
-  async startGuest(): Promise<UserProfile> {
-    mockUser = {
-      id: "guest_demo_01",
-      email: null,
-      isGuest: true,
-      supportPrefs: ["language", "reading"],
-      bridgeLangs: ["fr", "ary"],
-      consentAt: null,
-      createdAt: new Date().toISOString(),
-    };
-    return mockUser;
+  // Updates schedule and mastery, and queues a root-cause review after "Again".
+  review: async (cardId, rating) => {
+    const set = sets.find((s) => s.cards.some((c) => c.id === cardId))!;
+    const card = set.cards.find((c) => c.id === cardId)!;
+    const state = scheduleCard(cardStates.get(cardId)!, rating);
+    Object.assign(card, { dueAt: state.dueAt.toISOString(), reviewFirst: null });
+    cardStates.set(cardId, state);
+    const concept = set.concepts.find((c) => c.id === card.conceptId);
+    if (!concept) return { rootCause: null };
+    concept.mastery = updateMastery(concept.mastery ?? BKT.init, rating >= 3);
+    return { rootCause: rating === 1 ? queueRootCause(set, concept.id, concept.name) : null };
   },
-  async register(email: string): Promise<UserProfile> {
-    mockUser = {
-      id: mockUser?.id ?? "user_demo_01",
-      email,
-      isGuest: false,
-      supportPrefs: mockUser?.supportPrefs ?? ["language", "reading"],
-      bridgeLangs: mockUser?.bridgeLangs ?? ["fr", "ary"],
-      consentAt: mockUser?.consentAt ?? null,
-      createdAt: mockUser?.createdAt ?? new Date().toISOString(),
-    };
-    return mockUser;
-  },
-  async login(email: string): Promise<UserProfile> {
-    mockUser = {
-      id: "user_demo_01",
-      email,
-      isGuest: false,
-      supportPrefs: ["language", "reading"],
-      bridgeLangs: ["fr", "ary"],
-      consentAt: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-    };
-    return mockUser;
-  },
-  async logout(): Promise<void> {
-    mockUser = null;
-  },
-  async updateProfile(data: Partial<UserProfile> & { consent?: boolean }): Promise<UserProfile> {
-    const base = mockUser ?? (await this.startGuest());
-    mockUser = {
-      ...base,
-      supportPrefs: data.supportPrefs ?? base.supportPrefs,
-      bridgeLangs: data.bridgeLangs ?? base.bridgeLangs,
-      consentAt: data.consent ? new Date().toISOString() : base.consentAt,
-    };
-    return mockUser;
-  },
-  async listLectures(): Promise<LectureSummary[]> {
-    return mockLectures.map(({ digest: _d, chunks: _c, cards: _ca, langKey: _l, ...summary }) => summary);
-  },
-  async getLecture(id: string): Promise<LectureDetail> {
-    return mockLectures.find((l) => l.id === id) ?? mockLectures[0];
-  },
-  async uploadLecture(file: File): Promise<{ id: string; status: string; cacheHit: boolean }> {
-    const id = `lec_mock_${Date.now()}`;
-    mockLectures.unshift({
-      ...mockLectures[0],
-      id,
-      filename: file.name,
-      title: file.name.replace(/\.[^.]+$/, ""),
-      status: "QUEUED",
-      createdAt: new Date().toISOString(),
-    });
-    return { id, status: "QUEUED", cacheHit: false };
-  },
-  subscribeEvents(id: string, onEvent: (ev: { status: string; error?: string | null }) => void) {
-    const stages = ["PARSING", "GENERATING", "VALIDATING", "DONE"];
-    let i = 0;
-    const timer = setInterval(() => {
-      const status = stages[i++];
-      const lec = mockLectures.find((l) => l.id === id);
-      if (lec) lec.status = status as LectureDetail["status"];
-      onEvent({ status });
-      if (status === "DONE" || i >= stages.length) {
-        clearInterval(timer);
-      }
-    }, 650);
-    return () => clearInterval(timer);
-  },
-  async deleteLecture(id: string): Promise<void> {
-    const idx = mockLectures.findIndex((l) => l.id === id);
-    if (idx >= 0) mockLectures.splice(idx, 1);
-  },
-  async getNextReview(lectureId?: string): Promise<{ card: CardView | null; armKey: ArmKey | null }> {
-    const now = Date.now();
-    const due = mockCards.find(
-      (c) => (!lectureId || c.lectureId === lectureId) && new Date(c.dueAt).getTime() <= now
-    );
-    if (!due) return { card: null, armKey: null };
-    const sorted = [...mockArms].sort(
-      (a, b) => b.alpha / (b.alpha + b.beta) - a.alpha / (a.alpha + a.beta)
-    );
-    return { card: due, armKey: sorted[0].armKey };
-  },
-  async submitReview(cardId: string, rating: ReviewRating, armKey: ArmKey, _ms?: number): Promise<void> {
-    const card = mockCards.find((c) => c.id === cardId);
-    if (card) {
-      card.reps += 1;
-      card.intervalDays = rating === 1 ? 1 : card.reps === 1 ? 1 : 6;
-      if (rating === 1) card.lapses += 1;
-      card.dueAt = new Date(Date.now() + card.intervalDays * 86_400_000).toISOString();
-    }
-    const reward = rating >= 3 ? 1 : 0;
-    mockArms = mockArms.map((a) =>
-      a.armKey === armKey ? { ...a, alpha: a.alpha + reward, beta: a.beta + (1 - reward) } : a
-    );
-  },
-  async getProgress() {
-    const now = Date.now();
+  // Progress across all demo sets.
+  progress: async () => {
+    const concepts = sets.filter((s) => s.status === "READY").flatMap((s) => s.concepts.map((c) => ({ ...c, set: s })));
+    const next = sets.find((s) => s.status === "READY" && dueCards(s).length > 0);
+    const nextCard = next && dueCards(next)[0];
     return {
-      dueToday: mockCards.filter((c) => new Date(c.dueAt).getTime() <= now).length,
-      mastered: mockCards.filter((c) => c.intervalDays >= 21).length,
-      totalCards: mockCards.length,
-      weakTerms: mockCards
-        .filter((c) => c.lapses > 0)
-        .map((c) => ({
-          id: c.id,
-          heading: c.heading,
-          lapses: c.lapses,
-          lectureId: c.lectureId,
-        })),
-      banditArms: mockArms,
-    };
-  },
-  async getMetrics(): Promise<MetricsResponse> {
-    return {
-      totalRequests: 48,
-      p50Ms: 24,
-      p95Ms: 112,
-      totalLectures: mockLectures.length,
-      doneLectures: mockLectures.filter((l) => l.status === "DONE").length,
-      cacheHitRate: 33.3,
-      avgGroundingPct: 100,
-      avgLectureMs: 1840,
-      estimatedCostPerLectureUsd: 0.00062,
+      dueToday: sets.filter((s) => s.status === "READY").reduce((n, s) => n + dueCards(s).length, 0),
+      mastered: concepts.filter((c) => (c.mastery ?? 0) >= MASTERED).length,
+      weak: concepts
+        .filter((c) => c.mastery !== null && c.mastery < WEAK)
+        .sort((a, b) => a.mastery! - b.mastery!)
+        .slice(0, 5)
+        .map((c) => ({ conceptId: c.id, name: c.name, lectureId: c.set.id, lectureTitle: c.set.title ?? c.set.filename })),
+      upNext: next && nextCard ? { lectureId: next.id, title: next.title ?? "", concept: next.concepts.find((c) => c.id === nextCard.conceptId)?.name ?? null } : null,
     };
   },
 };

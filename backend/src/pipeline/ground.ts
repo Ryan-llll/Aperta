@@ -1,93 +1,34 @@
-import type { Chunk, Digest, GlossaryTerm } from "../schemas.js";
-
-/**
- * Normalizes text for grounding comparison:
- * lowercase, NFD decompose & strip diacritics, strip punctuation, collapse whitespace.
- */
-export function normalizeForGrounding(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function termAppearsInChunk(term: string, chunkText: string): boolean {
-  const normChunk = normalizeForGrounding(chunkText);
-  const normTerm = normalizeForGrounding(term);
-  if (!normTerm) return false;
-
-  if (normChunk.includes(normTerm)) return true;
-
-  // Also strip parenthetical abbreviations like "ATP (Adenosine Triphosphate)" -> check "atp"
-  const baseTerm = normalizeForGrounding(term.replace(/\([^)]*\)/g, " "));
-  if (baseTerm.length >= 2 && normChunk.includes(baseTerm)) return true;
-
-  return false;
-}
+import type { Chunk, Digest } from "../schemas.js";
+import { groundCard, groundName } from "./phrase.js";
 
 export interface GroundingResult {
   digest: Digest;
   groundingPct: number;
-  droppedTerms: number;
 }
 
-/**
- * Verifies every glossary term cites valid chunk indices AND its term text
- * appears in at least one cited chunk. Drops ungrounded terms and reports
- * groundingPct = grounded / total before dropping.
- *
- * Known limitation: checks lexical presence in source, not semantic correctness
- * of the generated explanation.
- */
+// Keeps only items we can point to in the original slides, and records the matched phrase.
+// Links survive only if both of their concepts survived.
 export function groundDigest(digest: Digest, chunks: Chunk[]): GroundingResult {
-  const chunkMap = new Map<number, Chunk>(chunks.map((c) => [c.idx, c]));
-  const totalTerms = digest.glossary.length;
+  // The text of the slide with this index.
+  const textOf = (idx: number) => chunks.find((c) => c.idx === idx)?.text ?? "";
 
-  const groundedGlossary: GlossaryTerm[] = [];
-  let droppedTerms = 0;
-
-  for (const item of digest.glossary) {
-    const validIdxs = item.sourceIdx.filter((idx) => chunkMap.has(idx));
-    const isGrounded = validIdxs.some((idx) => {
-      const chunk = chunkMap.get(idx);
-      return chunk ? termAppearsInChunk(item.term, chunk.text) : false;
-    });
-
-    if (isGrounded) {
-      groundedGlossary.push({
-        ...item,
-        sourceIdx: validIdxs,
-      });
-    } else {
-      droppedTerms++;
-    }
-  }
-
-  const groundingPct =
-    totalTerms === 0
-      ? 100
-      : Number(((groundedGlossary.length / totalTerms) * 100).toFixed(1));
-
-  // Clamp card sourceIdx to valid chunk indices (fallback to [chunks[0].idx] if all invalid)
-  const fallbackIdx = chunks[0]?.idx ?? 0;
-  const groundedCards = digest.cards.map((card) => {
-    const validIdxs = card.sourceIdx.filter((idx) => chunkMap.has(idx));
-    return {
-      ...card,
-      sourceIdx: validIdxs.length > 0 ? validIdxs : [fallbackIdx],
-    };
+  const terms = digest.terms.flatMap((t) => {
+    const phrase = groundName(t.term, textOf(t.sourceIdx));
+    return phrase ? [{ ...t, phrase }] : [];
+  });
+  const concepts = digest.concepts.flatMap((c) => {
+    const phrase = groundName(c.name, textOf(c.sourceIdx));
+    return phrase ? [{ ...c, phrase }] : [];
+  });
+  const kept = new Set(concepts.map((c) => c.name));
+  const links = digest.links.filter((l) => kept.has(l.from) && kept.has(l.to) && l.from !== l.to);
+  const cards = digest.cards.flatMap((c) => {
+    const phrase = groundCard(`${c.answer} ${c.heading}`, textOf(c.sourceIdx));
+    const concept = c.concept && kept.has(c.concept) ? c.concept : undefined;
+    return phrase ? [{ ...c, concept, phrase }] : [];
   });
 
-  return {
-    digest: {
-      ...digest,
-      glossary: groundedGlossary,
-      cards: groundedCards,
-    },
-    groundingPct,
-    droppedTerms,
-  };
+  const total = digest.terms.length + digest.concepts.length;
+  const groundingPct = total === 0 ? 100 : Math.round(((terms.length + concepts.length) / total) * 100);
+  return { digest: { ...digest, terms, concepts, links, cards }, groundingPct };
 }
