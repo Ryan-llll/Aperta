@@ -3,12 +3,19 @@
 Hackathon study app designed for ADHD and dyslexic learners.
 
 ## Stack
-React · TypeScript · Tailwind CSS · AI
+React · TypeScript · Tailwind CSS · Node.js · AI
 
 ## Run Locally
+**Terminal 1 — Backend:**
 ```bash
-git clone https://github.com/Ryan-llll/Aperta.git
-cd Aperta
+cd backend
+npm install
+npm run dev
+```
+
+**Terminal 2 — Frontend:**
+```bash
+cd frontend
 npm install
 npm run dev
 ```
