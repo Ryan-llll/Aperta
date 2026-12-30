@@ -1,0 +1,14 @@
+{
+  "buildCommand": "cd backend && npm install && npx prisma generate && npx prisma db push --skip-generate && cd ../frontend && npm install && npm run build",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
